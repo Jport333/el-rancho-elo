@@ -1,12 +1,12 @@
 // Screenshots both pages and compares every pixel, clicks real controls, hovers the charts and tests a failed download.
-// Usage: EXT_DIR=... node verify-pixels.js <phone|desktop> <charts index | charts luck-history | history | taps>
+// Usage: EXT_DIR=... node verify-pixels.js <phone|desktop> <charts index c | charts index c2 | charts luck-history c | charts luck-history c2 | history | taps>
 const {chromium} = require('playwright'), path = require('path'), {PNG} = require('pngjs'), pixelmatch = require('pixelmatch'), fs = require('fs');
-const server = require('./server'), ROOT = path.resolve(__dirname, '../../../..'), [size, set, only] = process.argv.slice(2);
+const server = require('./server'), ROOT = path.resolve(__dirname, '../../../..'), [size, set, only, part] = process.argv.slice(2);
 const VP = {phone: {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 2}, desktop: {viewport: {width: 1366, height: 768}}}[size];
-const P = 'https://site.test/', Q = P + 'docs/reviews/prototype/';
+const P = 'https://site.test/', Q = process.env.CONTROL ? P : P + 'docs/reviews/prototype/'   ; // CONTROL=1: the original against itself
 let n = 0, bad = [], ctx;
 const check = (name, ok, more = '') => { n++; if (!ok) bad.push(name + ' ' + more); };
-const open = async u => { const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(u); return p; };
+const open = async (u, vp) => { const p = await ctx.newPage(); if (vp) await p.setViewportSize(vp); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(u); return p; };
 async function same(name, a, b, opt = {fullPage: true}) {
   const [x, y] = (await Promise.all([a.screenshot(opt), b.screenshot(opt)])).map(s => PNG.sync.read(s));
   if (x.width !== y.width || x.height !== y.height) return check(name, false, `size ${x.width}x${x.height} vs ${y.width}x${y.height}`);
@@ -30,8 +30,8 @@ async function charts() {
       if (x.some(c => c.tip)) tips++;
       for (const i of [0, 1]) for (const k of Object.keys(x[i])) check(`${f} ${name} ${x[i].id} ${k}`, x[i][k] === y[i][k]);
     };
-    await both('open'); await same(f + ' full page', a, b);
-    for (const id of ['c', 'c2']) {          // touch or hover a grid of points: compares the whole drawing and the tooltip each time
+    await both('open');
+    for (const id of [part]) {          // touch or hover a grid of points: compares the whole drawing and the tooltip each time
       const box = await a.evaluate(id => { const c = document.getElementById(id); c.scrollIntoView(); const r = c.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }, id);
       await b.evaluate(id => document.getElementById(id).scrollIntoView(), id);
       for (let i = 0; i < 16; i++) for (const fy of [0.35, 0.6, 0.85]) {
@@ -41,18 +41,27 @@ async function charts() {
       }
       const legend = await a.evaluate(id => Object.values(Chart.instances).find(c => c.canvas.id === id).legend.legendHitBoxes.map(h => [h.left + 5, h.top + 5]), id);
       for (const [lx, ly] of legend.slice(0, 5)) {   // hide a manager by tapping the legend
-        await Promise.all([a, b].map(p => p.mouse.click(box[0] + lx, box[1] + ly))); await a.waitForTimeout(1100); await both(`legend ${id}`);
+        await Promise.all([a, b].map(p => p.mouse.click(box[0] + lx, box[1] + ly))); await Promise.all([a, b].map(p => p.mouse.move(2, 2))); await a.waitForTimeout(1300); await both(`legend ${id}`);
       }
     }
-    check(f + ' tooltips were really open', tips > 40, String(tips));
+    check(f + ' tooltips were really open', tips > 20, String(tips));
     if (f === 'luck-history.html') for (const k of ['name', 'name', 'luck', 'luck', 'luck_sd', 'z_luck', 'score_z', 'opp_z', 'opp_z']) {
       const t = await Promise.all([a, b].map(async p => { await p.click(`th[data-k="${k}"]`); return p.evaluate(() => document.getElementById('t').outerHTML); }));
       check('table by ' + k, t[0] === t[1]);
     }
-    for (const w of [320, 700, 1100]) {      // turn the phone, resize the window
-      await Promise.all([a, b].map(p => p.setViewportSize({width: w, height: 800}))); await a.waitForTimeout(500); await both('width ' + w); await same(`${f} width ${w}`, a, b);
+    if (part === 'c') for (const steps of [[320], [700, 1100], [844, 390], [1920, 1366, 500]]) {   // turn the phone, resize the window: new pages each time
+      const [c, d] = await Promise.all([open(P + f), open(Q + f)]);
+      const st = []; for (const p of [c, d]) { await p.bringToFront(); await p.waitForTimeout(1300); const r = [];
+        for (const w of steps) { await p.setViewportSize({width: w, height: 800}); await p.waitForTimeout(1300); r.push(JSON.stringify(await p.evaluate(chartState)), (await p.screenshot()).toString('base64')); } st.push(r); }
+      st[0].forEach((x, i) => check(`${f} resize ${steps} ${i}`, x === st[1][i])); await c.close(); await d.close();
     }
     const text = await Promise.all([a, b].map(p => p.evaluate(() => document.body.innerText))); check(f + ' text', text[0] === text[1]);
+    if (part === 'c2') for (const sel of ['.card >> nth=0', '.card >> nth=1', 'body']) {
+      const tall = {width: VP.viewport.width, height: 2600}, [c, d] = await Promise.all([open(P + f, tall), open(Q + f, tall)]); await c.waitForTimeout(1500);
+      if (sel === 'body') await same(f + ' full page', c, d, {});
+      else { const s = await Promise.all([c, d].map(p => p.locator(sel).screenshot())); check(`${f} ${sel}`, s[0].equals(s[1])); }
+      await c.close(); await d.close();
+    }
     check(f + ' errors', !a.errs.length && !b.errs.length, b.errs.join());
     await a.close(); await b.close();
   }
@@ -105,5 +114,5 @@ async function taps() {                      // real clicks and picks on the liv
   const srv = await server.start(ROOT), br = await chromium.launch(server.launch(srv.port));
   ctx = await br.newContext({...VP, ignoreHTTPSErrors: true});
   await {charts, history, taps}[set]();
-  console.log(`${size} ${set} ${only || ''}: ${n} checks, ${bad.length} failed`, bad.slice(0, 12)); process.exit(bad.length ? 1 : 0);
+  console.log(`${size} ${set} ${only || ''} ${part || ''}: ${n} checks, ${bad.length} failed`, bad.slice(0, 12)); process.exit(bad.length ? 1 : 0);
 })().catch(e => { console.error(size, set, e); process.exit(2); });
