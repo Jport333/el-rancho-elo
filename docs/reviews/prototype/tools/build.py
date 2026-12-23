@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Make the lighter pages from the three generated pages. Reads the originals, never writes them.
-   Usage: python3 build.py   (after `npm install` in this folder)"""
-import hashlib, json, pathlib, re, subprocess
+   Usage: python3 build.py [--small-photos] [output folder]   (after `npm install` in this folder)
+   --small-photos asks ESPN's resizer for 200-pixel copies of the round thumbnails. They look the same but are not
+   pixel-identical, so the checked prototype is built without it."""
+import hashlib, json, pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-OUT, ROOT = HERE.parent, HERE.parents[3]
+ROOT = HERE.parents[3]
+SMALL = '--small-photos' in sys.argv
+OUT = pathlib.Path(([a for a in sys.argv[1:] if a[0] != '-'] or [HERE.parent])[0]).resolve()
 CHART = 'chart-line-4.4.1.min.js'
 CDN = '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>\n'
 LITE = ['y', 'n', 'fmt', 'champ', 'champTeam', 'ru', 'final', 'email', 'teams', 'games', 'champMini']  # all the front page and League pages read
@@ -17,7 +21,11 @@ def swap(text, old, new):
 
 
 def dumps(o):
-    return json.dumps(o, separators=(',', ':'), ensure_ascii=False)
+    j = json.dumps(o, separators=(',', ':'), ensure_ascii=False)
+    if SMALL:
+        j = re.sub(r'(<span class=\\"face[^>]*><img [^>]*src=\\"https://a\.espncdn\.com/)(i/headshots/nfl/players/full/\d+\.png)',
+                   r'\1combiner/i?img=/\2&amp;w=200', j)
+    return j
 
 
 def chart_pages():
