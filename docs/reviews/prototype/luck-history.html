@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Rancho — Luck History (Current Managers)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#0a0d16; color:#eef2fb;
+         font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:1080px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:20px; margin:6px 0 2px; }
+  p.sub { color:#9fb0cc; font-size:13px; margin:0 0 16px; }
+  .card { background:#0f1420; border:1px solid #26304a; border-radius:12px; padding:14px; }
+  canvas { width:100% !important; }
+  footer { color:#6b7a99; font-size:11px; margin-top:14px; text-align:center; }
+  #c { display:block; height:520px; } #c2 { display:block; height:480px; }
+</style><style>
+  a { color:#5cc8ff; }
+  .tw { overflow-x:auto; padding:6px 8px; }
+  #t { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:14px; }
+  #t th { color:#9fb0cc; font-size:11px; font-weight:600; text-align:right; padding:8px;
+          border-bottom:1px solid #26304a; cursor:pointer; white-space:nowrap; user-select:none; }
+  #t th.on { color:#5cc8ff; }
+  #t td { text-align:right; padding:7px 8px; border-bottom:1px solid #1a2236; white-space:nowrap; }
+  #t .l { text-align:left; }
+  #t td.nm { white-space:normal; line-height:1.25; }
+  #t .s { display:block; color:#8391ad; font-size:11px; }
+  @media (max-width:480px) {
+    .tw { padding:4px 2px; }
+    #t { font-size:13px; }
+    #t th { font-size:10px; padding:6px 3px; }
+    #t td { padding:6px 3px; }
+  }
+  #t .b { font-weight:700; }
+  #t .pt { color:#fbbf24; font-weight:600; }
+  #t .up { color:#4ade80; } #t .dn { color:#f87171; } #t .mu { color:#8391ad; }
+  .notes { color:#9fb0cc; font-size:12px; line-height:1.55; margin:10px 2px 0; }
+</style></head>
+<body><div class="wrap">
+  <h1>🍀 El Rancho — Luck History</h1>
+  <p class="sub">Regular-season luck for current managers · 12 managers · seasons 2011–2026
+    · LUCK = actual wins − expected wins (all-play). Above 0 = fortunate; below 0 = robbed.
+    · <a href="#table">Jump to the numbers table</a></p>
+  <div class="card"><canvas id="c" height="520"></canvas></div>
+  <h1 style="margin-top:26px">📈 Cumulative Luck (career)</h1>
+  <p class="sub">Running total across seasons — how fortune has compounded over each manager's career.</p>
+  <div class="card"><canvas id="c2" height="480"></canvas></div>
+  <h1 style="margin-top:26px" id="table">📊 Luck by the Numbers (career)</h1>
+  <p class="sub">Regular seasons 2011–2026, current managers. Tap a column to sort.</p>
+  <div class="card tw"><table id="t"></table></div>
+  <div class="notes">
+    <b>LUCK</b> = wins − all-play expected wins (the share of the league you outscored each week); the same number the cumulative chart ends on.<br>
+    <b>±SD</b> = that luck in standard deviations from zero. Beyond ±2 is rare (about 1 in 20).<br>
+    <b>Z LUCK</b> = wins − expected wins from each week's score z-score, so the margin counts, not just the rank.
+      Z LUCK above LUCK means you tend to win the close weeks.<br>
+    <b>SCORE Z</b> = your average weekly score against the league that week, in SDs (closer to skill than luck).<br>
+    <b>OPP Z</b> = the same for your opponents. A plus means you drew opponents on their hot weeks.<br>
+    Ties count as half a win. A manager with no completed season shows this season's graded weeks
+      so far (marked, e.g. "2026 only"); everyone else's row is completed regular seasons only.
+  </div>
+  <footer>Generated from el_rancho.db · regular season only, per era: weeks 1–13 through 2020,
+    weeks 1–14 since 2021 (the DB's playoff flag gates each season; the all-play divisor tracks
+    league size — 10 teams 2011–18, 12 since 2019) · updated 2026-12-23 14:00 UTC</footer>
+</div>
+<script>
+const TABLE = [{"name": "Matt Kremer", "seasons": 16, "weeks": 214, "record": "103-111", "exp_w": 118.91, "luck": -15.91, "luck_sd": -2.89, "z_luck": -15.2, "score_z": 0.18, "opp_z": 0.07}, {"name": "Max Gindi", "seasons": 16, "weeks": 214, "record": "115-98-1", "exp_w": 108.78, "luck": 6.72, "luck_sd": 1.17, "z_luck": 7.18, "score_z": 0.02, "opp_z": -0.02}, {"name": "Max Taxe", "seasons": 16, "weeks": 214, "record": "118-96", "exp_w": 120.52, "luck": -2.52, "luck_sd": -0.45, "z_luck": -2.38, "score_z": 0.22, "opp_z": -0.01}, {"name": "Chase Crane", "seasons": 16, "weeks": 214, "record": "101-113", "exp_w": 100.78, "luck": 0.22, "luck_sd": 0.04, "z_luck": -1.39, "score_z": -0.08, "opp_z": -0.05}, {"name": "Harley Parker", "seasons": 16, "weeks": 214, "record": "115-99", "exp_w": 107.32, "luck": 7.68, "luck_sd": 1.35, "z_luck": 7.25, "score_z": 0.03, "opp_z": -0.07}, {"name": "Eliot Wall", "seasons": 16, "weeks": 214, "record": "93-121", "exp_w": 91.99, "luck": 1.01, "luck_sd": 0.18, "z_luck": -0.39, "score_z": -0.22, "opp_z": 0.09}, {"name": "Sammi Wyman", "seasons": 16, "weeks": 214, "record": "100-114", "exp_w": 95.76, "luck": 4.24, "luck_sd": 0.74, "z_luck": 2.99, "score_z": -0.16, "opp_z": 0.02}, {"name": "Laurel Van Patten", "seasons": 1, "weeks": 14, "record": "10-4", "exp_w": 8.55, "luck": 1.45, "luck_sd": 0.97, "z_luck": 1.59, "score_z": 0.32, "opp_z": -0.66}, {"name": "Wyatt Parker", "seasons": 13, "weeks": 175, "record": "86-89", "exp_w": 86.2, "luck": -0.2, "luck_sd": -0.04, "z_luck": 0.56, "score_z": -0.04, "opp_z": 0.02}, {"name": "Nuriel Moghavem", "seasons": 10, "weeks": 136, "record": "76-60", "exp_w": 72.55, "luck": 3.45, "luck_sd": 0.74, "z_luck": 4.34, "score_z": 0.08, "opp_z": -0.04}, {"name": "Jerry Porter", "seasons": 14, "weeks": 188, "record": "96-92", "exp_w": 98.18, "luck": -2.18, "luck_sd": -0.41, "z_luck": -0.68, "score_z": 0.05, "opp_z": 0.0}, {"name": "Michael Bilow", "seasons": 8, "weeks": 110, "record": "47-62-1", "exp_w": 49.05, "luck": -1.55, "luck_sd": -0.39, "z_luck": -1.89, "score_z": -0.18, "opp_z": 0.04}];
+const COLS = [['name', 'MANAGER'], ['luck', 'LUCK'], ['luck_sd', '±SD'], ['z_luck', 'Z LUCK'],
+  ['score_z', 'SCORE Z'], ['opp_z', 'OPP Z']];
+let sortKey = 'luck', sortDir = -1;
+const sgn = (x, d) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d);
+const tone = (x, t) => x >= t ? 'up' : x <= -t ? 'dn' : 'mu';
+function renderTable() {
+  const rows = [...TABLE].sort((a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir;
+  });
+  const head = '<tr><th>#</th>' + COLS.map(([k, l]) =>
+    `<th data-k="${k}" class="${k === sortKey ? 'on' : ''}${k === 'name' ? ' l' : ''}">${l}${k === sortKey ? (sortDir < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('') + '</tr>';
+  const body = rows.map((m, i) => `<tr><td class="mu">${i + 1}</td>
+    <td class="l nm">${m.name}<span class="s">${m.record} · ${m.weeks} wks${m.partial ? ' · <b class="pt">' + m.partial + '</b>' : ''}</span></td>
+    <td class="${tone(m.luck, 1)} b">${sgn(m.luck, 1)}</td>
+    <td class="${tone(m.luck_sd, 1)}">${sgn(m.luck_sd, 1)}</td><td class="${tone(m.z_luck, 1)}">${sgn(m.z_luck, 1)}</td>
+    <td>${sgn(m.score_z, 2)}</td><td class="${m.opp_z >= 0.1 ? 'dn' : m.opp_z <= -0.1 ? 'up' : 'mu'}">${sgn(m.opp_z, 2)}</td></tr>`).join('');
+  const t = document.getElementById('t');
+  t.innerHTML = head + body;
+  t.querySelectorAll('th[data-k]').forEach(h => h.onclick = () => {
+    const k = h.dataset.k;
+    sortDir = k === sortKey ? -sortDir : (k === 'name' ? 1 : -1);
+    sortKey = k;
+    renderTable();
+  });
+}
+renderTable();
+</script>
+<script src="chart-line-4.4.1.min.js"></script>
+<script>
+const SEASONS = [2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+const PER_SEASON = [{"label": "Matt Kremer", "data": [-1.67, -0.33, -1.78, -2.78, -1.0, 0.0, -0.22, -1.22, -1.0, -3.0, -3.18, -0.91, -2.18, 1.45, 1.55, 0.36], "borderColor": "#5aa9ff", "backgroundColor": "#5aa9ff", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Max Gindi", "data": [2.11, -0.89, 1.33, -1.11, 2.44, 1.22, 2.11, -0.78, -1.73, 1.91, 1.73, -0.45, -1.09, 1.18, 0.18, -1.45], "borderColor": "#ff6b6b", "backgroundColor": "#ff6b6b", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Max Taxe", "data": [0.94, 0.78, 1.44, 1.78, 0.11, -3.22, -0.56, 0.11, 2.0, -1.45, -0.18, -1.82, 1.18, 0.82, -2.55, -1.91], "borderColor": "#7fe3a0", "backgroundColor": "#7fe3a0", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Chase Crane", "data": [-0.94, -0.22, 2.11, -0.22, -0.56, 0.89, -0.44, -0.67, 0.36, 1.27, 0.27, 0.18, -1.91, -2.09, 0.55, 1.64], "borderColor": "#ffcf5a", "backgroundColor": "#ffcf5a", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Harley Parker", "data": [-0.11, 1.44, -0.06, 0.11, 0.44, -0.56, 1.0, 1.72, -1.27, 0.45, -1.86, 2.73, 0.55, 0.55, 2.18, 0.36], "borderColor": "#c58bff", "backgroundColor": "#c58bff", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Eliot Wall", "data": [1.39, 1.22, -1.11, -0.89, 0.22, 1.33, 1.22, -2.33, 1.0, 1.64, 1.14, -2.73, 1.0, -2.82, 1.45, -0.73], "borderColor": "#4dd0e1", "backgroundColor": "#4dd0e1", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Sammi Wyman", "data": [0.17, 0.56, 0.33, 1.44, 1.44, 2.33, -1.33, 1.11, 0.27, -1.0, 0.45, -0.55, 0.09, -2.45, 0.09, 1.27], "borderColor": "#ff9f43", "backgroundColor": "#ff9f43", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Laurel Van Patten", "data": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 1.45], "borderColor": "#f06292", "backgroundColor": "#f06292", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Wyatt Parker", "data": [null, null, null, 0.11, -3.11, 1.44, -0.78, 0.22, -0.36, 0.55, -0.09, 0.18, 3.27, 0.45, -3.82, 1.73], "borderColor": "#9ccc65", "backgroundColor": "#9ccc65", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Nuriel Moghavem", "data": [null, null, null, null, null, null, -1.11, 2.11, 1.18, 2.18, -0.55, 0.36, -0.73, -0.73, 1.82, -1.09], "borderColor": "#26c6da", "backgroundColor": "#26c6da", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Jerry Porter", "data": [-0.39, -2.22, -1.56, 0.78, -0.56, -1.78, null, null, 1.0, 1.73, 0.55, 0.64, -0.91, 2.18, 0.18, -1.82], "borderColor": "#ba68c8", "backgroundColor": "#ba68c8", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Michael Bilow", "data": [null, null, null, null, null, null, null, null, -1.64, -2.27, 1.45, 0.82, 1.36, 0.18, -1.64, 0.18], "borderColor": "#ffd54f", "backgroundColor": "#ffd54f", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}];
+const CUMULATIVE = [{"label": "Matt Kremer", "data": [-1.67, -2.0, -3.78, -6.56, -7.56, -7.56, -7.78, -9.0, -10.0, -13.0, -16.18, -17.09, -19.27, -17.82, -16.27, -15.91], "borderColor": "#5aa9ff", "backgroundColor": "#5aa9ff", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Max Gindi", "data": [2.11, 1.22, 2.55, 1.44, 3.88, 5.1, 7.21, 6.43, 4.7, 6.61, 8.34, 7.89, 6.8, 7.98, 8.16, 6.71], "borderColor": "#ff6b6b", "backgroundColor": "#ff6b6b", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Max Taxe", "data": [0.94, 1.72, 3.16, 4.94, 5.05, 1.83, 1.27, 1.38, 3.38, 1.93, 1.75, -0.07, 1.11, 1.93, -0.62, -2.53], "borderColor": "#7fe3a0", "backgroundColor": "#7fe3a0", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Chase Crane", "data": [-0.94, -1.16, 0.95, 0.73, 0.17, 1.06, 0.62, -0.05, 0.31, 1.58, 1.85, 2.03, 0.12, -1.97, -1.42, 0.22], "borderColor": "#ffcf5a", "backgroundColor": "#ffcf5a", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Harley Parker", "data": [-0.11, 1.33, 1.27, 1.38, 1.82, 1.26, 2.26, 3.98, 2.71, 3.16, 1.3, 4.03, 4.58, 5.13, 7.31, 7.67], "borderColor": "#c58bff", "backgroundColor": "#c58bff", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Eliot Wall", "data": [1.39, 2.61, 1.5, 0.61, 0.83, 2.16, 3.38, 1.05, 2.05, 3.69, 4.83, 2.1, 3.1, 0.28, 1.73, 1.0], "borderColor": "#4dd0e1", "backgroundColor": "#4dd0e1", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Sammi Wyman", "data": [0.17, 0.73, 1.06, 2.5, 3.94, 6.27, 4.94, 6.05, 6.32, 5.32, 5.77, 5.22, 5.31, 2.86, 2.95, 4.22], "borderColor": "#ff9f43", "backgroundColor": "#ff9f43", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Laurel Van Patten", "data": [null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.45], "borderColor": "#f06292", "backgroundColor": "#f06292", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Wyatt Parker", "data": [null, 0.0, 0.0, 0.11, -3.0, -1.56, -2.34, -2.12, -2.48, -1.93, -2.02, -1.84, 1.43, 1.88, -1.94, -0.21], "borderColor": "#9ccc65", "backgroundColor": "#9ccc65", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Nuriel Moghavem", "data": [null, 0.0, 0.0, 0.0, 0.0, 0.0, -1.11, 1.0, 2.18, 4.36, 3.81, 4.17, 3.44, 2.71, 4.53, 3.44], "borderColor": "#26c6da", "backgroundColor": "#26c6da", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Jerry Porter", "data": [-0.39, -2.61, -4.17, -3.39, -3.95, -5.73, -5.73, -5.73, -4.73, -3.0, -2.45, -1.81, -2.72, -0.54, -0.36, -2.18], "borderColor": "#ba68c8", "backgroundColor": "#ba68c8", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}, {"label": "Michael Bilow", "data": [null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.64, -3.91, -2.46, -1.64, -0.28, -0.1, -1.74, -1.56], "borderColor": "#ffd54f", "backgroundColor": "#ffd54f", "spanGaps": true, "tension": 0.25, "borderWidth": 2, "pointRadius": 2, "pointHoverRadius": 5}];
+const OPTS = (yTitle, zeroLine) => ({
+  responsive: true, interaction: { mode: 'nearest', intersect: false },
+  plugins: {
+    legend: { labels: { color: '#cdd8ee', boxWidth: 12, font: { size: 12 } } },
+    tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y > 0 ? '+' : ''}${c.parsed.y}` } },
+  },
+  scales: {
+    x: { ticks: { color: '#9fb0cc' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+    y: { ticks: { color: '#9fb0cc' },
+          grid: { color: (ctx) => (zeroLine && ctx.tick.value === 0) ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.06)' },
+          title: { display: true, text: yTitle, color: '#9fb0cc' } },
+  },
+});
+new Chart(document.getElementById('c'),
+  { type: 'line', data: { labels: SEASONS, datasets: PER_SEASON }, options: OPTS('Luck (wins)', true) });
+new Chart(document.getElementById('c2'),
+  { type: 'line', data: { labels: SEASONS, datasets: CUMULATIVE }, options: OPTS('Cumulative luck', true) });
+</script></body></html>
