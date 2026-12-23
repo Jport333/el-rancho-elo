@@ -1,7 +1,7 @@
-// Loads each page cold on a slow connection and prints medians. Usage: EXT_DIR=... node measure.js [runs] > out.json
+// Loads each page cold on a slow connection and prints medians. Usage: EXT_DIR=... node measure.js <runs> <phone|desktop> <first job> <last job> > out.json   (jobs 0-15)
 const {chromium} = require('playwright'), fs = require('fs'), path = require('path');
 const server = require('./server');
-const ROOT = path.resolve(__dirname, '../../../..'), RUNS = +process.argv[2] || 5;
+const ROOT = path.resolve(__dirname, '../../../..'), RUNS = +process.argv[2] || 5, [ONLY, J0 = 0, J1 = 15] = process.argv.slice(3);
 // DevTools "Slow 4G": 1.6 Mbit/s at 90%, 150 ms round trip x 3.75
 const NET = {offline: false, latency: 562.5, downloadThroughput: 1.6e6 * 0.9 / 8, uploadThroughput: 750e3 * 0.9 / 8};
 const SIZES = {phone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 3, isMobile: true, hasTouch: true, cpu: 4},
@@ -18,10 +18,10 @@ async function one(port, size, job) {
   const ctx = await br.newContext({...ctxOpt, ignoreHTTPSErrors: true});
   const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('requestfailed', r => errs.push('failed ' + r.url()));
-  let bytes = 0, reqs = 0, img = 0; const urls = {};
+  let bytes = 0, reqs = 0, img = 0; const urls = {}, files = {};
   await cdp.send('Network.enable'); await cdp.send('Performance.enable');
   cdp.on('Network.requestWillBeSent', e => urls[e.requestId] = e.request.url);
-  cdp.on('Network.loadingFinished', e => { if (/espncdn/.test(urls[e.requestId])) img++; else { bytes += e.encodedDataLength; reqs++; } });
+  cdp.on('Network.loadingFinished', e => { if (/espncdn/.test(urls[e.requestId])) img++; else { bytes += e.encodedDataLength; reqs++; (files[new URL(urls[e.requestId]).pathname.split('/').pop()] = e.encodedDataLength); } });
   await cdp.send('Network.emulateNetworkConditions', NET);
   await cdp.send('Emulation.setCPUThrottlingRate', {rate: cpu});
   await page.addInitScript(() => {
@@ -40,7 +40,7 @@ async function one(port, size, job) {
   await page.waitForLoadState('networkidle', {timeout: 120000});
   await page.waitForTimeout(1500);
   const m = await page.evaluate(() => ({...__m, fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime}));
-  const out = {bytes, reqs, img, fcp: m.fcp, lcp: m.lcp, ready: m.ready, cls: m.cls,
+  const out = {files: {...files}, bytes, reqs, img, fcp: m.fcp, lcp: m.lcp, ready: m.ready, cls: m.cls,
     respond: Math.max(m.ready, ...m.long.filter(l => l[0] < m.ready + 1000).map(l => l[0] + l[1])),   // view drawn and main thread free
     block: m.long.reduce((a, l) => a + Math.max(0, l[1] - 50), 0)};
   await cdp.send('HeapProfiler.collectGarbage'); await page.waitForTimeout(300); await cdp.send('HeapProfiler.collectGarbage');
@@ -67,9 +67,9 @@ async function one(port, size, job) {
 }
 (async () => {
   const srv = await server.start(ROOT), res = [];
-  for (const size of Object.keys(SIZES)) for (const job of JOBS) {
+  for (const size of Object.keys(SIZES).filter(s => !ONLY || s === ONLY)) for (const job of JOBS.slice(+J0, +J1 + 1)) {
     const rs = []; for (let i = 0; i < RUNS; i++) rs.push(await one(srv.port, size, job));
-    const r = {size, name: job.name, side: job.side, runs: RUNS};
+    const r = {size, name: job.name, side: job.side, runs: RUNS, files: rs[0].files};
     for (const k of ['bytes', 'reqs', 'img', 'fcp', 'lcp', 'ready', 'respond', 'block', 'cls', 'heap', 'rss']) r[k] = med(rs.map(x => x[k] ?? NaN));
     r.fcpRange = [Math.min(...rs.map(x => x.fcp)), Math.max(...rs.map(x => x.fcp))];
     if (rs[0].taps) r.taps = Object.fromEntries(Object.keys(rs[0].taps).map(k => [k, {ms: med(rs.map(x => x.taps[k].ms)), bytes: med(rs.map(x => x.taps[k].bytes))}]));
