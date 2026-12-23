@@ -104,6 +104,13 @@ async function taps() {                      // real clicks and picks on the liv
   check('failure is shown', /Couldn/.test(await c.evaluate(() => { const l = document.getElementById('loading'); return l.hidden ? '' : l.textContent; })));
   await ctx.unroute('**/r2014.js*'); await c.click('#loading button'); await idle(c);
   check('try again', await c.evaluate(() => document.querySelectorAll('.team').length > 5));
+  // photos dropped for a download that then fails come back
+  const e = await ctx.newPage(); await ctx.route('**/a.espncdn.com/**', r => setTimeout(() => r.continue().catch(() => 0), 1500)); await ctx.route('**/league.js*', r => setTimeout(() => r.abort(), 300));
+  await e.goto(Q + 'history.html', {waitUntil: 'commit'}); await e.waitForSelector('#app footer', {state: 'attached'});
+  const srcs = () => e.evaluate(() => [...document.querySelectorAll('#app img')].map(i => i.getAttribute('src')).join());
+  const s0 = await srcs(); await e.evaluate(() => location.hash = '#v=records'); await e.waitForTimeout(100); const s1 = await srcs(); await e.waitForTimeout(700);
+  check('photos held, then back', s0 !== s1 && s0 === await srcs() && await e.evaluate(() => !document.querySelector('[data-held]') && /Couldn/.test(document.getElementById('loading').textContent)));
+  await ctx.unroute('**/a.espncdn.com/**'); await ctx.unroute('**/league.js*');
   // the site is rebuilt while the page is open: one reload, then the message, never a loop
   let loads = 0; c.on('load', () => loads++);
   await ctx.route('**/r2016.js*', r => r.fulfill({contentType: 'application/javascript', body: fs.readFileSync(path.join(ROOT, 'docs/reviews/prototype/history-data/r2016.js'), 'utf8').replace(/^__part\('r2016','\w+'/, "__part('r2016','newer'")}));

@@ -1,6 +1,6 @@
-// The front page of history.html with real photos, on the same slow connection. Usage: EXT_DIR=... node photos.js <root> <runs> <phone|desktop>
+// The front page of history.html with real photos, on the same slow connection. Usage: EXT_DIR=... node photos.js <root> <runs> <phone|desktop> [taps]
 const {chromium} = require('playwright'), fs = require('fs'), server = require('./server');
-const [root, runs, size] = process.argv.slice(2), med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+const [root, runs, size, only] = process.argv.slice(2), med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 const NET = {offline: false, latency: 562.5, downloadThroughput: 1.6e6 * 0.9 / 8, uploadThroughput: 750e3 * 0.9 / 8};
 const V = {phone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 3, isMobile: true, hasTouch: true}, desktop: {viewport: {width: 1366, height: 768}}}[size];
 async function one(port, file, tap) {
@@ -26,8 +26,8 @@ async function one(port, file, tap) {
 (async () => {
   const s = await server.start(root);
   for (const [name, f] of [['before', 'before.html'], ['after', 'after/history.html'], ['after, small photos', 'small/history.html']]) {
-    const a = [], b = []; for (let i = 0; i < +runs; i++) { a.push(await one(s.port, f)); b.push(await one(s.port, f, true)); }
-    const m = k => med(a.map(x => x[k]));
+    const a = [], b = []; for (let i = 0; i < +runs; i++) { if (!only) a.push(await one(s.port, f)); b.push(await one(s.port, f, true)); }
+    const m = k => med((only ? b : a).map(x => x[k] ?? 0));
     console.log(JSON.stringify({size, name, photos: m('n'), photoKB: Math.round(m('img') / 1024), otherKB: Math.round(m('other') / 1024), ready: Math.round(m('ready')), photosDone: Math.round(m('done')),
       memMB: Math.round(m('mem') / 1048576), tapDuringPhotos: Math.round(med(b.map(x => x.tap)))}));
   }

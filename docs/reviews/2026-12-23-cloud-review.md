@@ -1,8 +1,11 @@
 # Page weight review, 2026-12-23
 
-**`history.html` is the only heavy page, and it can open about six times faster on a slow connection with nothing on it changed.**
-It sends all 16 seasons of data before showing anything. The lighter copy sends the front page first and fetches the rest when a view needs it.
-The cost: on that slow connection, the first tap into a new view takes 0.6 to 1.6 seconds, and it needs a connection.
+**`history.html` is the only heavy page, for two separate reasons:**
+
+1. **It sends all 16 seasons of data before showing anything.** The lighter copy fixes this: on a slow phone connection the page is ready in 1.1 seconds instead of 6.7, with nothing on it changed.
+2. **Its small player photos are full-size files**, 5 to 10 MB on the front page alone. The lighter copy still has these. ESPN's own resizer cuts them by 87%, but the result is not pixel-identical, so I measured it as an option and left it out of the copy.
+
+The cost of the first fix: the first tap into a new view takes 0.6 to 1.6 seconds on that connection, and it needs a connection.
 
 `index.html` and `luck-history.html` were already small. Their text now appears about a second sooner, but their charts arrive at almost the same time as before.
 
@@ -24,7 +27,27 @@ The phone size also slows the processor to a quarter speed.
 
 - "Ready to use" means the view is drawn and the browser is free to answer a tap.
 - "Page memory" is the page process's own memory after a cleanup. The script part of it on `history.html` fell from 18 MB to 1.4 MB.
-- Downloads leave out ESPN's photos, which could not be fetched here. Both versions ask for the same number of them.
+- These downloads leave out ESPN's photos, which are counted next.
+
+### The front page of `history.html` with its real photos
+
+Middle value of 3 fresh loads on the same slow connection.
+
+| | Size | Original | Lighter copy | Copy with resized thumbnails (option) |
+|---|---|---|---|---|
+| Total download | Phone | 6.0 MB | 5.0 MB | **0.8 MB** |
+| | Desktop | 11.1 MB | 10.2 MB | **1.4 MB** |
+| Ready to use | Phone | 6.7 s | 1.1 s | 1.1 s |
+| | Desktop | 6.4 s | 1.0 s | 1.0 s |
+| Last photo in | Phone | 36 s | 31 s | **5.7 s** |
+| | Desktop | 66 s | 60 s | **9.5 s** |
+| Page memory | Phone | 94 MB | 32 MB | 30 MB |
+| | Desktop | 99 MB | 37 MB | 33 MB |
+| Tapping Managers while photos load | Phone | 0.07 s | 0.93 s | 0.94 s |
+| | Desktop | 0.02 s | 0.88 s | 0.89 s |
+
+The browser loaded 20 photos on the phone and 38 on desktop. Each is a 600×436 file, about 280 KB, drawn 43 to 58 pixels tall.
+With resized thumbnails, about 2% of the pixels in the list of champions change slightly.
 
 ### Opening `history.html` from a link to one view (phone)
 
@@ -64,6 +87,8 @@ Here the first paint, at about 1 second, is only the word "Loading…".
 | Other season data (drafts, rules, standings, notes) | about 355 KB | about 110 KB |
 | Page code and styling | 144 KB | 45 KB |
 
+The photos come on top of that: 4.9 MB on a phone and 10.0 MB on desktop, for the front page alone.
+
 It also waits for Google Fonts before drawing anything. The fonts add 66 KB in both versions.
 
 On the two chart pages, 55 to 59 KB is the Chart.js library. Their own content is 3 to 5 KB.
@@ -86,6 +111,11 @@ The generators are not in this repository, so I name them from comments inside t
 4. **Add [`loader.js`](prototype/tools/loader.js)** just before `render`, rename the existing `render(keep)` to `draw(keep)`, and add the `#loading` box and its style. No view code changes.
 5. **Load the fonts without blocking:** replace the `@import` line with the `<link>` tags `build.py` writes.
 6. **Publish the page and `history-data/` in the same commit.** If a new view reads a new field, that field must be in a file its view loads. If the front page reads it, add it to the list in step 1.
+
+7. **Optional, and the biggest saving left:** use resized photos for the round thumbnails (`el_rancho_history_faces.py`, the `<span class="face…">` images).
+   Change `https://a.espncdn.com/i/headshots/nfl/players/full/ID.png` to
+   `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/ID.png&amp;w=200`.
+   `python3 build.py --small-photos` does this. Leave the large photos on season and manager pages alone.
 
 ### `index.html` (generator not named in the page)
 
@@ -115,13 +145,15 @@ Team loyalty has more combinations than that; I did not draw all of them.
 
 As a control, I changed one player's score by 0.01 and one Elo value by 0.1. The checks caught both, and I put both back.
 
-Two things went wrong on the way:
+Three things went wrong on the way:
 - My first chart copy made the page 50 pixels taller on desktop. The checks caught it and it is fixed.
 - My first resize test failed, but it also failed when comparing the original with itself. I rewrote it, and the results above are from the new version.
 
+- With real photos, my first copy made a tap wait 7 to 12 seconds behind them. The loader now drops unfinished photos from the view being left, and puts them back if the new view fails to load. I reran every `history.html` check in the table after that change, and the results above are from the rerun.
+
 ### The sub-agent that tried to prove a difference
 
-It wrote its own tests and was not told my results. **With a working connection and JavaScript on, it found no difference in what any page finally shows.** It did prove these:
+It wrote its own tests and was not told my results. It ran before the photo fix above, so it has not tested that change. **With a working connection and JavaScript on, it found no difference in what any page finally shows.** It did prove these:
 
 | Difference | Who would notice |
 |---|---|
@@ -142,8 +174,8 @@ Turning a phone sideways and back may do the same. The copies behave the same wa
 
 ## What I did not cover
 
-- **The live site.** This environment blocks `jport333.github.io`. A local server stood in for it, with similar compression.
-- **ESPN's photos.** Blocked here, so a one-pixel image took their place. The front page asks for 20 on a phone and 38 on desktop, so real downloads are larger in both versions.
+- **Timings on the live site.** All timings use a local server. The live originals are byte-for-byte the same as the repository's, and the live `history.html` transfers at about the size measured here (1,036 KB against 1,005 KB).
+- **Photos beyond the front page and the 2015 season.** Other views used a one-pixel image in their place. The tables without photos were timed before the photo fix, which only acts after a tap.
 - **The exact jsDelivr file.** I used the same version from npm. Connection set-up to other sites is not slowed in this test, which probably flatters the originals a little.
 - **Real phones, Safari and Firefox.** Everything ran in headless Chromium 159.
 - **The generators.** I could not see or run them.

@@ -1,0 +1,5 @@
+# "tapDuringPhotos" for the two copies here is from before the loader dropped unfinished photos; after the fix it is 0.88 to 0.94 s (see the review).
+{"size":"phone","name":"before","photos":20,"photoKB":5030,"otherKB":1071,"ready":6682,"photosDone":36264,"memMB":94,"tapDuringPhotos":67}
+{"size":"phone","name":"after","photos":20,"photoKB":5030,"otherKB":131,"ready":1067,"photosDone":30655,"memMB":32,"tapDuringPhotos":7023}
+{"size":"phone","name":"after, small photos","photos":20,"photoKB":640,"otherKB":131,"ready":1057,"photosDone":5690,"memMB":30,"tapDuringPhotos":3534}
+stand-ins served: 0
