@@ -102,12 +102,18 @@ function extract() {
   });
 
   const last = games.length ? games[games.length - 1] : fail('no games');
-  const data = {v: 1, through: [last[0], last[1]], managers, seasons, games, elo, lines};
+  // scores the commissioner changed by hand, as the history page lists them: [year, week, manager, change]
+  const adjusted = ((L.verify || {}).adjusted || []).map(([y, w, m, raw, plus, final]) => {
+    const g = games.find(g => g[0] === y && g[1] === w && (g[3] === m || g[5] === m));
+    if (!g || (g[3] === m ? g[4] : g[6]) !== cents(final) || cents(raw) + cents(plus) !== cents(final)) fail(`${y} week ${w}: the adjusted score of ${managers[m][1]} does not fit the game`);
+    return [y, w, m, cents(plus)];
+  });
+  const data = {v: 1, through: [last[0], last[1]], managers, seasons, games, elo, lines, adjusted};
   return {data, notes: [...new Set(notes)]};
 }
 
 function serialise(data) {
-  const s = JSON.stringify(data).replace(/</g, '\\u003c').replace(/,"(managers|seasons|games|elo|lines)":/g, ',\n"$1":').replace(/\],\[(20\d\d,1,"R")/g, '],\n[$1');
+  const s = JSON.stringify(data).replace(/</g, '\\u003c').replace(/,"(managers|seasons|games|elo|lines|adjusted)":/g, ',\n"$1":').replace(/\],\[(20\d\d,1,"R")/g, '],\n[$1');
   return `// Made by rivalries/extract.js from history.html and index.html. Do not edit by hand.\n(function (d) { if (typeof module === 'object' && module.exports) module.exports = d; else window.RIVALRY_DATA = d; })(\n${s}\n);\n`;
 }
 

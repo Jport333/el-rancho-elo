@@ -19,7 +19,7 @@
   const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 
   // ---- addresses: #jerry-vs-gindi and #records
-  const slug = {}, bySlug = {};
+  const slug = {}, bySlug = Object.create(null);
   for (const m of L.ids) {
     let s = D.managers[m][0].toLowerCase().replace(/[^a-z0-9]+/g, '');
     if (!s || bySlug[s] || s === 'records') s += m;
@@ -59,6 +59,14 @@
     if (!g.counted) return '';
     if (!g.fav) return g.k === 'R' && g.w === 1 ? 'No favourite: every rating starts at 1500' : 'No favourite: equal ratings';
     return `${nm(g.fav)} favoured by ${g.gap}${g.upset ? ', upset' : ''}`;
+  }
+
+  // a score the commissioner changed by hand; says so when the change decided the game
+  function adjText(g) {
+    return (D.adjusted || []).filter(x => x[0] === g.y && x[1] === g.w && (x[2] === g.a || x[2] === g.b)).map(([, , m, plus]) => {
+      const before = C.score(g, m) - plus, his = C.score(g, C.other(g, m)), was = Math.sign(before - his), is = Math.sign(before + plus - his);
+      return `${nm(m)}'s score includes ${signed(plus / 100, 2)} from the commissioner${was !== is ? ', which decided the game' : ''}`;
+    }).join('. ');
   }
 
   // ---- head to head
@@ -151,7 +159,7 @@
       if (st.length) h += `<section><h2>Streaks</h2><ul class="card list">` + st.map(([m, s]) => `<li><b>${nm(m)}: ${s.n} in a row</b>${s.runs.map(r => `<span class="tag">${at(r.from)} to ${at(r.to)}</span>`).join('')}</li>`).join('') + '</ul></section>';
     }
     const po = p.counted.filter(g => g.k !== 'R').reverse();
-    if (n) h += `<section><h2>Playoff meetings</h2>` + (po.length ? `<ul class="card list">` + po.map(g => `<li><b>${g.y} ${KIND[g.k].toLowerCase()}:</b> ${nm(g.win)} ${pts(C.score(g, g.win))}, ${nm(g.lose)} ${pts(C.score(g, g.lose))}<span class="tag">${favText(g)}.${g.chance == null ? '' : ` The history page's own odds that day: ${nm(g.win)} ${Math.round((g.win === g.a ? g.chance : 1 - g.chance) * 100)}%.`}</span></li>`).join('') + '</ul>' : '<p class="sub">None. They have never met in the championship bracket.</p>') + '</section>';
+    if (n) h += `<section><h2>Playoff meetings</h2>` + (po.length ? `<ul class="card list">` + po.map(g => `<li><b>${g.y} ${KIND[g.k].toLowerCase()}:</b> ${nm(g.win)} ${pts(C.score(g, g.win))}, ${nm(g.lose)} ${pts(C.score(g, g.lose))}<span class="tag">${favText(g)}.${adjText(g) ? ' ' + adjText(g) + '.' : ''}${g.chance == null ? '' : ` The history page's own odds that day: ${nm(g.win)} ${Math.round((g.win === g.a ? g.chance : 1 - g.chance) * 100)}%.`}</span></li>`).join('') + '</ul>' : '<p class="sub">None. They have never met in the championship bracket.</p>') + '</section>';
     if (n > 1) h += `<div class="two"><section><h2>Closest</h2><div class="card">${gameRows(topOf(p.closest).map(x => ({g: x.g, v: pts(x.v)})), p, 'Margin')}</div></section>` +
       (p.biggest.holders.length ? `<section><h2>Most one-sided</h2><div class="card">${gameRows(topOf(p.biggest).map(x => ({g: x.g, v: pts(x.v)})), p, 'Margin')}</div></section>` : '') + '</div>';
     if (n) h += `<section><h2>Favourites who lost</h2>` + (p.upsets.length ? `<p class="sub">Biggest rating gap first.</p><div class="card">${gameRows(p.upsets.slice().sort((x, y) => y.gap - x.gap).map(g => ({g, v: g.gap})), p, 'Rating gap')}</div>` : '<p class="sub">None. The lower-rated side has never won.</p>') + '</section>';
@@ -162,7 +170,7 @@
     const cell = (m, y) => { const s = L.rows.find(s => s.m === m && s.y === y); return s ? `${wlt(s.w, s.l, s.t)}<span class="tag">${s.rank ? 'finished ' + s.rank : RES[s.res] || esc(s.res)}<br>rating ${s.elo}<br>luck ${signed(s.luck, 1)}</span>` : '<span class="tag">not in the league</span>'; };
     h += `<section><h2>Season by season</h2><p class="sub">Regular-season record, final place, end rating, and luck: wins above what the scores deserved.</p><div class="card"><table><thead><tr><th>Season</th><th>${A}</th><th>${B}</th></tr></thead><tbody>${ys.map(y => `<tr><td>${y}</td><td>${cell(a, y)}</td><td>${cell(b, y)}</td></tr>`).join('')}</tbody></table></div></section>`;
     if (p.all.length) h += `<section><h2>All games</h2>${p.all.length > n ? '<p class="sub">Third-place and placement games are listed but count in nothing above.</p>' : ''}<div class="card"><table><thead><tr><th>When</th><th class="r">${A}</th><th class="r">${B}</th></tr></thead><tbody>${p.all.slice().reverse().map(g =>
-      `<tr><td>${g.y} wk ${g.w}<span class="tag">${[big(g), favText(g)].filter(Boolean).join('. ')}</span></td><td class="r ${g.win === a ? 'wa' : ''}">${pts(C.score(g, a))}</td><td class="r ${g.win === b ? 'wb' : ''}">${pts(C.score(g, b))}</td></tr>`).join('')}</tbody></table></div></section>`;
+      `<tr><td>${g.y} wk ${g.w}<span class="tag">${[big(g), favText(g), adjText(g)].filter(Boolean).join('. ')}</span></td><td class="r ${g.win === a ? 'wa' : ''}">${pts(C.score(g, a))}</td><td class="r ${g.win === b ? 'wb' : ''}">${pts(C.score(g, b))}</td></tr>`).join('')}</tbody></table></div></section>`;
     $('out').innerHTML = h;
     if (n) drawMargins(p);
     drawRatings(p);
@@ -183,7 +191,7 @@
   const gameLine = g => `${at(g)}${big(g) ? ', ' + big(g).toLowerCase() : ''}: ${g.win ? pts(C.score(g, g.win)) + ' to ' + pts(C.score(g, g.lose)) : pts(g.sa) + ' each'}`;
   const SHOW = {
     season: s => [`${full(s.m)}, ${s.y}`, seasonLine(s)],
-    game: g => [gameWho(g), gameLine(g) + (g.upset ? `. ${nm(g.lose)} was rated ${C.rating(g, g.lose)}, ${nm(g.win)} ${C.rating(g, g.win)}` : '')],
+    game: g => [gameWho(g), gameLine(g) + (g.upset ? `. ${nm(g.lose)} was rated ${C.rating(g, g.lose)}, ${nm(g.win)} ${C.rating(g, g.win)}` : '') + (adjText(g) ? '. ' + adjText(g) : '')],
     side: x => [vs(x.m, C.other(x.g, x.m), `${nm(x.m)} against ${nm(C.other(x.g, x.m))}`), gameLine(x.g) + (x.g.win === x.m ? ', won' : x.g.win ? ', lost' : '')],
     streak: r => [full(r.m), `${at(r.from)} to ${at(r.to)}. Against ${foes(r)}.`],
     streakpair: r => [vs(r.m, r.o, `${nm(r.m)} over ${nm(r.o)}`), `${at(r.from)} to ${at(r.to)}`],
