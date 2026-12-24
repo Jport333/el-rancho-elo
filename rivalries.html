@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Rancho Rivalries</title>
+<meta name="description" content="Pick two El Rancho managers and settle it: record, playoff meetings, streaks, upsets, and the league record book.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#f4f6f9;--card:#fff;--ink:#14213d;--mute:#4b5563;--rule:#d6dbe3;--edge:#7b8698;--link:#1c5cab;--focus:#1c5cab;
+  --a:#1c5cab;--b:#c2570c;--a-wash:#e6eefa;--b-wash:#fbeadd;--none:#7b8698;--head:#14213d;--head-ink:#fff;--head-mute:#c3cde0}
+@media (prefers-color-scheme:dark){:root{--bg:#0b101b;--card:#151d2e;--ink:#eaf0fb;--mute:#a9b6cd;--rule:#2b3650;--edge:#71809e;--link:#8bbcff;--focus:#8bbcff;
+  --a:#4a90e2;--b:#d9702a;--a-wash:#1a2c49;--b-wash:#3a2619;--none:#8290ab;--head:#0d1730;--head-ink:#eaf0fb;--head-mute:#a9b6cd}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1,h2,h3,p,ul,dl,dd,table{margin:0;padding:0}
+ul{list-style:none}
+a{color:var(--link)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.w{max-width:920px;margin:0 auto;padding:0 16px}
+header{background:var(--head);color:var(--head-ink)}
+header :focus-visible{outline-color:var(--head-ink)}
+header .w{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 20px;padding-top:12px;padding-bottom:10px}
+h1{font-size:20px;line-height:1.2}
+header nav{display:flex;gap:18px}
+header nav a{color:var(--head-mute);font-size:14px;padding:8px 0}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--rule);margin:8px 0 16px}
+.tabs a{padding:12px 0 10px;font-weight:600;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current]{color:var(--ink);border-color:var(--ink)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;align-items:end}
+.pick label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:6px;height:44px}
+select{width:100%;padding:0 8px;text-overflow:ellipsis}
+button{cursor:pointer;padding:0 14px}
+.pick button{padding:0;font-size:20px}
+.pa select{border-bottom:4px solid var(--a)} .pb select{border-bottom:4px solid var(--b)}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 12px;align-items:center;margin:20px 0 4px;text-align:center}
+.board .nm{font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:break-word}
+.board .n{font-size:clamp(56px,17vw,104px);line-height:1;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.board .dash{color:var(--mute);font-size:32px}
+.verdict{text-align:center;font-size:17px;margin:8px auto 0;max-width:36em}
+.sub{color:var(--mute);font-size:14px}
+.share{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0 4px;flex-wrap:wrap}
+section{margin-top:32px}
+h2{font-size:20px;line-height:1.25;margin-bottom:4px}
+h3{font-size:16px}
+h2+.sub{margin-bottom:10px;max-width:44em}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:12px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin-bottom:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.key i.ln{height:3px;width:16px;vertical-align:4px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y;border-radius:4px}
+svg text{font-size:12px;fill:var(--mute)}
+.read{min-height:44px;font-size:15px;margin-top:8px;border-top:1px solid var(--rule);padding-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:600;color:var(--mute);text-align:left;padding:6px 6px;border-bottom:1px solid var(--edge);vertical-align:bottom}
+td{padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.r{text-align:right}.c{text-align:center}
+.cmp td,.cmp th{width:27%}.cmp td:nth-child(2),.cmp th:nth-child(2){width:46%;color:var(--mute);text-align:center;font-weight:400}
+.cmp td:last-child,.cmp th:last-child{text-align:right}
+.cmp td{font-weight:600}
+.wa{background:var(--a-wash);font-weight:700}.wb{background:var(--b-wash);font-weight:700}
+.tag{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.two{display:grid;gap:0 24px}
+.two>*{min-width:0}
+@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+.card.list{padding:4px 12px}
+.list li{padding:10px 0;border-bottom:1px solid var(--rule)}
+.list li:last-child{border-bottom:0}
+.list b{font-variant-numeric:tabular-nums}
+.ctl{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ctl select{width:auto;max-width:100%}
+.jump{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:4px}
+.jump a{padding:8px 0;font-size:15px}
+.rec{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:14px;min-width:0}
+.recs{display:grid;gap:12px;align-items:start}
+@media(min-width:760px){.recs{grid-template-columns:1fr 1fr}}
+.rec .v{font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.rec .tie{font-size:14px;color:var(--mute);margin-top:4px}
+.rec .h{padding:8px 0 0;overflow-wrap:break-word}
+.rec .h+.h{border-top:1px solid var(--rule);margin-top:8px}
+.rec .h strong{display:block}
+details{margin-top:10px}
+summary{cursor:pointer;padding:8px 0;font-size:14px;color:var(--link)}
+details .sub{padding:5px 0}
+footer{margin:40px 0 32px;border-top:1px solid var(--rule);padding-top:14px}
+footer p{margin-bottom:8px;max-width:50em}
+.msg{border-left:4px solid var(--b);padding:8px 12px;background:var(--card);margin-bottom:14px}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<header><div class="w"><h1>El Rancho Rivalries</h1><nav aria-label="Other league pages"><a href="history.html">History</a><a href="index.html">Elo</a><a href="luck-history.html">Luck</a></nav></div></header>
+<main class="w">
+  <nav class="tabs" aria-label="Views"><a id="tab-pair" href="#">Head to head</a><a id="tab-book" href="#records">Record book</a></nav>
+  <p class="msg" id="msg" role="status" hidden></p>
+  <noscript><p class="msg">This page needs JavaScript to work out the records.</p></noscript>
+  <div id="pair" hidden>
+    <div class="pick">
+      <div class="pa"><label for="sa">Manager</label><select id="sa"></select></div>
+      <button id="swap" type="button" aria-label="Swap the two managers" title="Swap">⇄</button>
+      <div class="pb"><label for="sb">Against</label><select id="sb"></select></div>
+    </div>
+    <div id="out"></div>
+  </div>
+  <div id="book" hidden></div>
+  <footer class="sub" id="foot"></footer>
+</main>
+<script src="rivalries/data.js"></script>
+<script src="rivalries/core.js"></script>
+<script src="rivalries/page.js"></script>
+</body></html>

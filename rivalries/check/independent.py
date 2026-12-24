@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""Independent check of the rivalry numbers.
+
+Works out every record and every pair's statistics from the raw pages history.html and
+index.html, following rivalries/DEFINITIONS.md and nothing else in this folder.
+
+    python rivalries/check/independent.py [--out PATH]
+
+Scores are held as whole hundredths and shares as fractions, so ties are exact.
+"""
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+START = 1500
+HALF = Fraction(1, 2)
+
+
+def read(name):
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+def cents(x):
+    return round(x * 100)
+
+
+def points(c):
+    return round(c / 100, 2)
+
+
+def share(w, l, t):
+    return (w + t * HALF) / (w + l + t)
+
+
+class Game:
+    __slots__ = ("year", "week", "a", "b", "sa", "sb", "kind", "ra", "rb")
+
+    def __init__(self, year, week, a, sa, b, sb, kind):
+        if a > b:
+            a, sa, b, sb = b, sb, a, sa
+        self.year, self.week, self.kind = year, week, kind
+        self.a, self.sa, self.b, self.sb = a, sa, b, sb
+        self.ra = self.rb = None
+
+    @property
+    def when(self):
+        return (self.year, self.week)
+
+    @property
+    def period(self):
+        return "%d-W%d" % self.when
+
+    @property
+    def winner(self):
+        return None if self.sa == self.sb else self.a if self.sa > self.sb else self.b
+
+    @property
+    def loser(self):
+        return None if self.sa == self.sb else self.b if self.sa > self.sb else self.a
+
+    @property
+    def margin(self):
+        return abs(self.sa - self.sb)
+
+    @property
+    def favourite(self):
+        return None if self.ra == self.rb else self.a if self.ra > self.rb else self.b
+
+    @property
+    def upset_gap(self):
+        """Rating gap overcome by the winner, or None when this was no upset."""
+        if self.winner is None or self.favourite in (None, self.winner):
+            return None
+        return abs(self.ra - self.rb)
+
+    def result(self, m):
+        return "T" if self.winner is None else "W" if self.winner == m else "L"
+
+    def label(self):
+        if self.winner is None:
+            return "%s:%d=%d" % (self.period, self.a, self.b)
+        return "%s:%d>%d" % (self.period, self.winner, self.loser)
+
+
+def load_data():
+    m = re.search(r'<script id="data" type="application/json">(.*?)</script>', read("history.html"), re.S)
+    if not m:
+        raise SystemExit("history.html: data block not found")
+    return json.loads(m.group(1))
+
+
+def load_index():
+    """{full name: {year: rating at the end of the regular season}}"""
+    page = read("index.html")
+    years = json.loads(re.search(r"const SEASONS = (\[.*?\]);", page).group(1))
+    # raw_decode stops at the end of the array, whatever follows it
+    start = re.search(r"const DATASETS = ", page).end()
+    sets = json.JSONDecoder().raw_decode(page, start)[0]
+    return {d["label"]: {y: v for y, v in zip(years, d["data"]) if v is not None} for d in sets}
+
+
+def match_labels(D, index):
+    """{manager: index.html ratings}. The one label nobody is called belongs to the one manager left."""
+    current = D["lg"]["current"]
+    out = {m: index[D["mg"][str(m)]["f"]] for m in current if D["mg"][str(m)]["f"] in index}
+    names = {D["mg"][str(m)]["f"] for m in out}
+    left_labels = [n for n in index if n not in names]
+    left_managers = [m for m in current if m not in out]
+    if len(left_labels) != len(left_managers) or len(left_labels) > 1:
+        raise SystemExit("labels without a manager: %s; managers without a label: %s" % (left_labels, left_managers))
+    if left_labels:
+        out[left_managers[0]] = index[left_labels[0]]
+    return out
+
+
+def load_ratings(D, index):
+    """{(manager, year): {week: rating}}"""
+    labels = match_labels(D, index)
+    out = {}
+    for key, rows in D["lg"]["elo"].items():
+        m = int(key)
+        series = defaultdict(list)
+        for year, week, value in rows:
+            runs = series[year]
+            if not runs or week <= max(runs[-1]):
+                runs.append({})
+            runs[-1][week] = value
+        for year, runs in series.items():
+            if len(runs) > 1:
+                goal = labels[m][year]
+                runs = [r for r in runs if abs(r[max(r)] - goal) <= 0.51]
+                if len(runs) != 1:
+                    raise SystemExit("manager %d, %d: %d series end on %s" % (m, year, len(runs), goal))
+            out[m, year] = runs[0]
+    return out
+
+
+def load_games(D, ratings):
+    games = []
+    for s in D["seasons"]:
+        year = s["y"]
+        bracket = set()
+        for _round, week, a, b, sa, sb, winner, _chance in D["lg"]["br"].get(str(year), []):
+            g = Game(year, week, a, cents(sa), b, cents(sb), "playoff")
+            if g.winner != winner:
+                raise SystemExit("bracket winner does not fit its score: " + g.label())
+            bracket.add((week, g.a, g.b))
+            games.append(g)
+        for week, a, sa, b, sb, kind in s["games"]:
+            g = Game(year, week, a, cents(sa), b, cents(sb), "regular" if kind == "regular" else "placement")
+            if g.kind == "regular" or (week, g.a, g.b) not in bracket:
+                games.append(g)
+        for g in games:
+            if g.year == year and g.kind != "placement":
+                g.ra, g.rb = (rating_before(ratings, m, g, s["reg"]) for m in (g.a, g.b))
+    games.sort(key=lambda g: (g.year, g.week, g.a, g.b))
+    return games
+
+
+def rating_before(ratings, m, g, last_regular):
+    week = g.week - 1 if g.kind == "regular" else last_regular
+    return START if week == 0 else ratings[m, g.year][week]
+
+
+def longest_runs(sequence, wanted):
+    """Longest run of `wanted` in [(result, game)]: (length, [(first game, last game)])."""
+    best, spans, run = 0, [], []
+    for result, game in sequence:
+        run = run + [game] if result == wanted else []
+        if run and len(run) > best:
+            best, spans = len(run), []
+        if run and len(run) == best:
+            spans.append((run[0], run[-1]))
+    return best, spans
+
+
+def span(first, last):
+    return "%s..%s" % (first.period, last.period)
+
+
+def record(candidates, pick, show):
+    """candidates: [(exact value, holder)]"""
+    candidates = list(candidates)
+    best = pick(v for v, _ in candidates)
+    return {"value": show(best), "holders": sorted({h for v, h in candidates if v == best})}
+
+
+def dec(n):
+    return lambda v: round(float(v), n)
+
+
+def season_table(D, games):
+    """{(manager, year): {...}} for every season whose regular weeks have all been played."""
+    out = {}
+    for s in D["seasons"]:
+        year = s["y"]
+        regular = [g for g in games if g.year == year and g.kind == "regular"]
+        managers = sorted({m for g in regular for m in (g.a, g.b)})
+        weeks = defaultdict(dict)
+        for g in regular:
+            weeks[g.week][g.a] = g.sa
+            weeks[g.week][g.b] = g.sb
+        if any(set(weeks[w]) != set(managers) for w in range(1, s["reg"] + 1)):
+            continue
+        total = sum(sum(w.values()) for w in weeks.values())
+        for m in managers:
+            results = [g.result(m) for g in regular if m in (g.a, g.b)]
+            w, l, t = (results.count(x) for x in "WLT")
+            expected = Fraction(0)
+            for scores in weeks.values():
+                others = [v for k, v in scores.items() if k != m]
+                beaten = sum((v < scores[m]) + HALF * (v == scores[m]) for v in others)
+                expected += Fraction(beaten) / len(others)
+            pf = sum(scores[m] for scores in weeks.values())
+            out[m, year] = {"wlt": (w, l, t), "share": share(w, l, t), "pf": pf, "expected": expected,
+                            "ratio": Fraction(pf * len(managers), total), "luck": w + t * HALF - expected,
+                            "last": s["reg"]}
+    return out
+
+
+def build_records(D, games, ratings, seasons, pairs):
+    rec = {}
+    lines = {(int(m), l["y"]): l for m, ls in D["lg"]["lines"].items() for l in ls}
+    at = "{0[0]}@{0[1]}".format
+
+    def by_season(field, keep=lambda k: True):
+        return [(v[field], at(k)) for k, v in seasons.items() if keep(k)]
+
+    rec["season_best_record"] = record(by_season("share"), max, dec(4))
+    rec["season_worst_record"] = record(by_season("share"), min, dec(4))
+    rec["season_best_scoring"] = record(by_season("ratio"), max, dec(4))
+    rec["season_worst_scoring"] = record(by_season("ratio"), min, dec(4))
+    final = [(ratings[k][v["last"]], at(k)) for k, v in seasons.items()]
+    rec["season_best_rating"] = record(final, max, int)
+    rec["season_worst_rating"] = record(final, min, int)
+    rec["season_luckiest"] = record(by_season("luck"), max, dec(2))
+    rec["season_unluckiest"] = record(by_season("luck"), min, dec(2))
+    rec["champion_worst_record"] = record(by_season("share", lambda k: lines[k]["res"] == "Champion"), min, dec(4))
+    rec["missed_best_record"] = record(by_season("share", lambda k: lines[k]["res"] == "Missed"), max, dec(4))
+
+    own = defaultdict(list)
+    for g in games:
+        if g.kind == "regular":
+            for m in (g.a, g.b):
+                own[m].append((g.result(m), g))
+    for key, wanted in (("streak_win", "W"), ("streak_loss", "L")):
+        career, within = [], []
+        for m, seq in own.items():
+            n, spans = longest_runs(seq, wanted)
+            career += [(n, "%d:%s" % (m, span(*s))) for s in spans]
+            for year in {g.year for _, g in seq}:
+                n, spans = longest_runs([x for x in seq if x[1].year == year], wanted)
+                within += [(n, "%d:%s" % (m, span(*s))) for s in spans]
+        rec[key] = record(career, max, int)
+        rec[key + "_season"] = record(within, max, int)
+
+    against = []
+    for (a, b), met in pairs.items():
+        for m, o in ((a, b), (b, a)):
+            n, spans = longest_runs([(g.result(m), g) for g in met if g.kind != "placement"], "W")
+            against += [(n, "%d>%d:%s" % (m, o, span(*s))) for s in spans]
+    rec["streak_pair"] = record(against, max, int)
+
+    counted = [g for g in games if g.kind != "placement"]
+    for kind in ("regular", "playoff"):
+        rec["upset_" + kind] = record([(g.upset_gap, g.label()) for g in counted
+                                       if g.kind == kind and g.upset_gap is not None], max, int)
+    weekly = [(r, "%d@%d-W%d" % (m, y, w)) for (m, y), run in ratings.items() for w, r in run.items()]
+    rec["rating_peak"] = record(weekly, max, int)
+    rec["rating_low"] = record(weekly, min, int)
+
+    sides = [x for g in counted for x in ((g.sa, "%s:%d/%d" % (g.period, g.a, g.b)),
+                                          (g.sb, "%s:%d/%d" % (g.period, g.b, g.a)))]
+    rec["game_high"] = record(sides, max, points)
+    rec["game_low"] = record(sides, min, points)
+    decided = [g for g in counted if g.winner is not None]
+    rec["game_blowout"] = record([(g.margin, g.label()) for g in decided], max, points)
+    rec["game_closest_win"] = record([(g.margin, g.label()) for g in decided], min, points)
+    rec["game_high_loss"] = record([(min(g.sa, g.sb), g.label()) for g in decided], max, points)
+    rec["game_low_win"] = record([(max(g.sa, g.sb), g.label()) for g in decided], min, points)
+    rec["game_high_total"] = record([(g.sa + g.sb, g.label()) for g in counted], max, points)
+
+    def tally(keep):
+        n = defaultdict(int)
+        for (m, _), l in lines.items():
+            n[m] += keep(l["res"])
+        return record([(v, str(m)) for m, v in n.items()], max, int)
+
+    rec["titles_most"] = tally(lambda r: r == "Champion")
+    rec["runnerup_most"] = tally(lambda r: r == "Runner-up")
+    rec["playoff_trips_most"] = tally(lambda r: r not in ("Missed", "In progress"))
+
+    meetings, playoff, lopsided, even = [], [], [], []
+    for (a, b), met in pairs.items():
+        key = "%d-%d" % (a, b)
+        results = [g.result(a) for g in met if g.kind != "placement"]
+        meetings.append((len(results), key))
+        playoff.append((sum(g.kind == "playoff" for g in met), key))
+        w, l, t = (results.count(x) for x in "WLT")
+        if len(results) >= 8:
+            lopsided += [(share(w, l, t), "%d>%d" % (a, b)), (share(l, w, t), "%d>%d" % (b, a))]
+        if len(results) >= 12:
+            even.append((abs(share(w, l, t) - HALF), key))
+    rec["pair_most_meetings"] = record(meetings, max, int)
+    rec["pair_most_playoff"] = record(playoff, max, int)
+    rec["pair_lopsided"] = record(lopsided, max, dec(4))
+    rec["pair_even"] = record(even, min, dec(4))
+    return rec
+
+
+def build_pair(a, b, met, ranks):
+    def score(kind):
+        results = [g.result(a) for g in met if g.kind == kind]
+        return [results.count("W"), results.count("L"), results.count("T")]
+
+    counted = [g for g in met if g.kind != "placement"]
+    decided = [g for g in counted if g.winner is not None]
+    out = {"reg": score("regular"), "po": score("playoff")[:2], "placement": score("placement"),
+           "points": [points(sum(g.sa for g in counted)), points(sum(g.sb for g in counted))],
+           "closest": None, "biggest": None}
+    if counted:
+        low = min(g.margin for g in counted)
+        out["closest"] = {"margin": points(low), "games": [g.period for g in counted if g.margin == low]}
+    if decided:
+        high = max(g.margin for g in decided)
+        out["biggest"] = {"margin": points(high), "games": [g.label() for g in decided if g.margin == high]}
+    for name, m in (("streakA", a), ("streakB", b)):
+        n, spans = longest_runs([(g.result(m), g) for g in counted], "W")
+        out[name] = {"n": n, "spans": [span(*s) for s in spans]}
+    who, n = (counted[-1].winner if counted else None), 0
+    if who is not None:
+        for g in reversed(counted):
+            if g.winner != who:
+                break
+            n += 1
+    out["current"] = {"who": who, "n": n}
+    fav = {"A": [0, 0, 0], "B": [0, 0, 0], "none": 0}
+    for g in counted:
+        if g.favourite is None:
+            fav["none"] += 1
+        else:
+            fav["A" if g.favourite == a else "B"]["WLT".index(g.result(g.favourite))] += 1
+    out["fav"] = fav
+    upsets = [g for g in counted if g.upset_gap is not None]
+    out["upset"] = None
+    if upsets:
+        gap = max(g.upset_gap for g in upsets)
+        out["upset"] = {"gap": gap, "games": [g.label() for g in upsets if g.upset_gap == gap]}
+    both = [(ranks[a][y], ranks[b][y]) for y in ranks[a] if y in ranks[b]]
+    out["higher"] = [sum(x < y for x, y in both), sum(y < x for x, y in both)]
+    return out
+
+
+def compute():
+    D = load_data()
+    ratings = load_ratings(D, load_index())
+    games = load_games(D, ratings)
+    managers = sorted(int(m) for m in D["lg"]["lines"])
+    pairs = {(a, b): [] for a in managers for b in managers if a < b}
+    for g in games:
+        pairs[g.a, g.b].append(g)
+    seasons = season_table(D, games)
+    ranks = {int(m): {l["y"]: l["rank"] for l in ls if l["rank"] is not None}
+             for m, ls in D["lg"]["lines"].items()}
+    return {"records": build_records(D, games, ratings, seasons, pairs),
+            "pairs": {"%d-%d" % k: build_pair(k[0], k[1], met, ranks) for k, met in pairs.items()}}
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Rivalry numbers worked out from the raw pages")
+    ap.add_argument("--out", help="write the JSON here instead of to stdout")
+    args = ap.parse_args()
+    text = json.dumps(compute(), indent=1, ensure_ascii=True) + "\n"
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+
+
+if __name__ == "__main__":
+    main()
