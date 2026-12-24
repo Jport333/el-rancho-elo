@@ -23,7 +23,7 @@ server.listen(0, '127.0.0.1', async () => {
       await p.goto(base + hash); return p;
     };
     const fits = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-    const slug = m => D.managers[m][0].toLowerCase().replace(/[^a-z0-9]/g, '');
+    const slugs = C.slugs(D), slug = m => slugs[m];
 
     let p = await open(375, 'light', '#records'); const weight = bytes;
     assert(weight < 300000); ok(`${weight} bytes in all, under 300 KB`);
@@ -44,7 +44,12 @@ server.listen(0, '127.0.0.1', async () => {
     p = await open(375, 'light', '#jerry-vs-kremer');
     await p.selectOption('#sb', {label: 'Max Gindi'}); await p.waitForFunction(() => location.hash === '#jerry-vs-gindi');
     await p.goBack(); await p.waitForFunction(() => document.querySelectorAll('.board .nm')[1].textContent === 'Matt Kremer'); ok('address follows the choice, and Back returns');
-    await p.selectOption('#sa', {label: 'Matt Kremer'}); await p.waitForFunction(() => location.hash === '#kremer-vs-jerry'); ok('choosing the same manager twice swaps the two');
+    await p.waitForTimeout(1600); await p.click('#swap'); await p.waitForFunction(() => location.hash === '#kremer-vs-jerry'); await p.waitForFunction(() => document.getElementById('sa').value === '9'); ok('swap');
+    { const k = await open(375, 'light', '#chase-vs-harley'); await k.focus('#sa'); for (let i = 0; i < 3; i++) { await k.keyboard.press('ArrowDown'); await k.waitForTimeout(80); }
+      const h = await k.evaluate(() => location.hash); assert(h.endsWith('-vs-harley') && h !== '#chase-vs-harley', h); await k.goBack(); await k.waitForTimeout(80); assert(/-vs-harley$/.test(await k.evaluate(() => location.hash))); ok('arrow keys on a list keep the opponent'); }
+    { const k = await open(375, 'light', '#records'); await k.focus('#rec-game_high a'); await k.keyboard.press('Enter'); await k.waitForFunction(() => document.activeElement.id === 'board'); ok('a link in the record book moves the focus to the pair'); }
+    for (const x of ['#jerry-vs-gindi.', '#Jerry-vs-Gindi/', '#jerry-vs-gindi?utm=1', '#jerry-vs-gindi)']) { const k = await open(375, 'light', x); assert(!(await k.isVisible('#msg')), x); assert.strictEqual(await k.evaluate(() => location.hash), '#jerry-vs-gindi'); } ok('an address with a full stop or extra text still works');
+    for (const x of ['#jerry-vs-molly', '#gindi-vs-kremer', '#records']) { const k = await open(375, 'light', x); await k.evaluate(() => { const all = [...document.querySelectorAll('body *')].map(e => [e, parseFloat(getComputedStyle(e).fontSize)]); all.forEach(([e, s]) => { e.style.fontSize = s * 2 + 'px'; }); }); assert(await fits(k), x + ' at 200% text'); } ok('text at 200%: the page itself does not scroll sideways');
     await p.focus('#margins svg'); const before = await p.innerText('#margins .read'); await p.keyboard.press('Home'); const first = await p.innerText('#margins .read');
     assert(before !== first && first.startsWith('2011')); await p.keyboard.press('ArrowRight'); assert((await p.innerText('#margins .read')).startsWith('2012')); ok('chart walks with the keyboard');
     await p.selectOption('#yr', '2026'); assert((await p.innerText('#ratings .read')).startsWith('After 2026 week 14')); ok('ratings by week');

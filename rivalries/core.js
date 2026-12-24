@@ -17,12 +17,12 @@
       if (kind === 'R') return w === 1 ? 1500 : e[w - 2];
       return e[season[y].reg - 1];
     };
-    const games = data.games.map(([y, w, k, a, sa, b, sb, chance]) => {
-      const g = {y, w, k, a, b, sa, sb, counted: !!COUNTED[k], margin: Math.abs(sa - sb), win: sa > sb ? a : sb > sa ? b : 0, chance: chance == null ? null : chance / 1000};
+    const games = data.games.map(([y, w, k, a, sa, b, sb, through]) => {
+      const g = {y, w, k, a, b, sa, sb, counted: !!COUNTED[k], margin: Math.abs(sa - sb), win: sa > sb ? a : sb > sa ? b : through || 0};   // through: who went on after level playoff scores
       g.lose = g.win ? (g.win === a ? b : a) : 0;
       if (g.counted) {
         g.ea = before(a, y, w, k); g.eb = before(b, y, w, k);
-        g.gap = Math.abs(g.ea - g.eb);
+        g.gap = Math.round(Math.abs(g.ea - g.eb) * 10) / 10;
         g.fav = g.ea > g.eb ? a : g.eb > g.ea ? b : 0;
         g.upset = !!(g.win && g.fav && g.win !== g.fav);
       }
@@ -84,6 +84,22 @@
     return {value: s[0].v, holders: top.map(e => e.x), next: next.map(e => ({item: e.x, value: e.v}))};
   }
 
+  // who finished higher: by final place, or by how far they came when a place is not recorded
+  const STEP = ['Champion', 'Runner-up', 'Semifinal', 'Quarterfinal', 'Missed'];
+  const finished = (L, y) => L.ids.some(m => L.line[m][y] && L.line[m][y].res === 'Champion');
+  const order = (x, z) => x.rank && z.rank ? x.rank - z.rank : STEP.includes(x.res) && STEP.includes(z.res) ? STEP.indexOf(x.res) - STEP.indexOf(z.res) : 0;
+
+  // the word each manager has in an address; a second manager with the same short name gets the number too
+  function slugs(data) {
+    const out = {}, used = new Set(['records']);
+    for (const m of Object.keys(data.managers).map(Number)) {
+      let s = data.managers[m][0].toLowerCase().replace(/[^a-z0-9]+/g, '');
+      if (!s || used.has(s)) s += m;
+      out[m] = s; used.add(s);
+    }
+    return out;
+  }
+
   function pair(L, a, b) {
     const all = L.games.filter(g => (g.a === a && g.b === b) || (g.a === b && g.b === a));
     const c = all.filter(g => g.counted), wins = (list, m) => list.filter(g => g.win === m).length, ties = list => list.filter(g => !g.win).length;
@@ -92,17 +108,18 @@
     const lastG = c[c.length - 1], cur = {who: 0, n: 0};
     if (lastG && lastG.win) { cur.who = lastG.win; for (let i = c.length - 1; i >= 0 && c[i].win === cur.who; i--) cur.n++; }
     const fav = m => { const f = c.filter(g => g.fav === m); return [wins(f, m), f.filter(g => g.win && g.win !== m).length, ties(f)]; };
-    const higher = [0, 0], together = [];
+    const higher = [0, 0], together = [], unordered = [];
     for (const y of Object.keys(L.line[a]).map(Number)) if (L.line[b][y]) {
       const x = L.line[a][y], z = L.line[b][y]; together.push(y);
-      if (x.rank && z.rank) higher[x.rank < z.rank ? 0 : 1]++;
+      const o = finished(L, y) ? order(x, z) : 0;
+      if (o) higher[o < 0 ? 0 : 1]++; else unordered.push(y);
     }
-    const decided = c.filter(g => g.win);
+    const decided = c.filter(g => g.margin);
     return {a, b, all, counted: c, reg: [wins(reg, a), wins(reg, b), ties(reg)], po: [wins(po, a), wins(po, b)], placement: [wins(pl, a), wins(pl, b), ties(pl)],
       total: [wins(c, a), wins(c, b), ties(c)], points: [c.reduce((s, g) => s + score(g, a), 0), c.reduce((s, g) => s + score(g, b), 0)],
       closest: rank(c, g => g.margin, -1), biggest: rank(decided, g => g.margin, 1),
       streakA: best(a), streakB: best(b), current: cur, favA: fav(a), favB: fav(b), noFav: c.filter(g => !g.fav).length,
-      upsets: c.filter(g => g.upset), upset: rank(c.filter(g => g.upset), g => g.gap, 1), higher, together};
+      upsets: c.filter(g => g.upset), upset: rank(c.filter(g => g.upset), g => g.gap, 1), higher, together, unordered};
   }
 
   function records(L) {
@@ -135,7 +152,7 @@
       const c = L.counted.filter(g => (g.a === a && g.b === b) || (g.a === b && g.b === a));
       if (!c.length) continue;
       const w = c.filter(g => g.win === a).length, l = c.filter(g => g.win === b).length, share = (w + (c.length - w - l) / 2) / c.length;
-      pairs.push({a, b, n: c.length, po: c.filter(g => g.k !== 'R').length, w, l, t: c.length - w - l, share});
+      pairs.push({a, b, games: c, n: c.length, po: c.filter(g => g.k !== 'R').length, w, l, t: c.length - w - l, share});
       for (const m of [a, b]) over.push(...runs(c, g => g.win === m).map(r => Object.assign({m, o: m === a ? b : a}, r)));
     }
     R.streak_pair = Object.assign({kind: 'streakpair'}, rank(over, r => r.n, 1));
@@ -145,10 +162,10 @@
     const weekly = [];
     for (const m of L.ids) for (const y of Object.keys(L.data.elo[m])) L.data.elo[m][y].forEach((v, i) => weekly.push({m, y: +y, w: i + 1, v}));
     weekly.sort((p, q) => p.y - q.y || p.w - q.w);
-    R.rating_peak = Object.assign({kind: 'week'}, rank(weekly, x => x.v, 1)); R.rating_low = Object.assign({kind: 'week'}, rank(weekly, x => x.v, -1));
+    R.rating_peak = Object.assign({kind: 'week'}, rank(weekly, x => Math.floor(x.v + 0.5), 1)); R.rating_low = Object.assign({kind: 'week'}, rank(weekly, x => Math.floor(x.v + 0.5), -1));
 
     R.game_high = Object.assign({kind: 'side'}, rank(sides, x => x.s, 1)); R.game_low = Object.assign({kind: 'side'}, rank(sides, x => x.s, -1));
-    G('game_blowout', dec, g => g.margin, 1); G('game_closest_win', dec, g => g.margin, -1);
+    G('game_blowout', dec.filter(g => g.margin), g => g.margin, 1); G('game_closest_win', dec.filter(g => g.margin), g => g.margin, -1);
     G('game_high_loss', dec, g => Math.min(g.sa, g.sb), 1); G('game_low_win', dec, g => Math.max(g.sa, g.sb), -1);
     G('game_high_total', L.counted, g => g.sa + g.sb, 1);
 
@@ -159,10 +176,10 @@
 
     const P = (k, list, f, dir) => { R[k] = Object.assign({kind: 'pair'}, rank(list, f, dir)); };
     P('pair_most_meetings', pairs, p => p.n, 1); P('pair_most_playoff', pairs.filter(p => p.po), p => p.po, 1);
-    P('pair_lopsided', pairs.filter(p => p.n >= 8).map(p => p.share >= 0.5 ? p : {a: p.b, b: p.a, n: p.n, po: p.po, w: p.l, l: p.w, t: p.t, share: 1 - p.share}), p => p.share, 1);
+    P('pair_lopsided', pairs.filter(p => p.n >= 8).map(p => p.share >= 0.5 ? p : {a: p.b, b: p.a, games: p.games, n: p.n, po: p.po, w: p.l, l: p.w, t: p.t, share: 1 - p.share}), p => p.share, 1);
     P('pair_even', pairs.filter(p => p.n >= 12), p => Math.abs(p.share - 0.5), -1);
     return R;
   }
 
-  return {load, pair, records, runs, rank, score, other, rating};
+  return {load, slugs, pair, records, runs, rank, score, other, rating};
 });

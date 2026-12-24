@@ -19,6 +19,7 @@ function extract() {
   const im = read('index.html').match(/^const DATASETS = (\[.*\]);\s*$/m), sm = read('index.html').match(/^const SEASONS = (\[.*\]);\s*$/m);
   if (!im || !sm) fail('index.html: DATASETS or SEASONS is not there');
   const chart = JSON.parse(im[1]), chartYears = JSON.parse(sm[1]);
+  const wm = read('index.html').match(/^const WK_DATASETS = (\[.*\]);\s*$/m), weekly = wm ? JSON.parse(wm[1]) : [], notes = [];
 
   // managers that ever had a season; the page's own short and full names
   const ids = Object.keys(L.lines).map(Number).sort((a, b) => a - b);
@@ -33,10 +34,13 @@ function extract() {
     let done = reg.length === s.n / 2 * s.reg;
     for (let w = 1; w <= s.reg; w++) if (!weeks.has(w)) done = false;
     seasons.push([s.y, s.n, s.reg, s.fmt, done ? 1 : 0]);
-    const br = (L.br[s.y] || []).slice(), key = (w, a, b) => [w, Math.min(a, b), Math.max(a, b)].join();
+    const lastWeek = Math.max(0, ...s.games.map(g => g[0]));
+    const br = (L.br[s.y] || []).filter(b => b[1] <= lastWeek), key = (w, a, b) => [w, Math.min(a, b), Math.max(a, b)].join();
     const inBracket = new Map(br.map(b => [key(b[1], b[2], b[3]), b]));
     const semiLosers = br.filter(b => b[0] === 'SF').map(b => b[6] === b[2] ? b[3] : b[2]);
+    const lastRound = Math.max(0, ...br.map(b => b[1])), semiWeek = Math.max(0, ...br.filter(b => b[0] === 'SF').map(b => b[1]));
     for (const g of s.games) {
+      if (/^playoff_|^championship$/.test(g[5]) && g[0] > lastRound) fail(`${s.y} week ${g[0]}: playoff games are in the game list but not yet in the bracket table lg.br`);
       const [w, a, sa, b, sb, type] = g;
       if (![w, a, sa, b, sb].every(Number.isFinite)) fail(`${s.y} week ${w}: a game has no complete score: ${JSON.stringify(g)}`);
       if (!managers[a] || !managers[b]) fail(`${s.y} week ${w}: unknown manager in ${JSON.stringify(g)}`);
@@ -47,9 +51,9 @@ function extract() {
         const same = x[2] === a ? [x[4], x[5]] : [x[5], x[4]];
         if (cents(same[0]) !== cents(sa) || cents(same[1]) !== cents(sb)) fail(`${s.y} week ${w}: the bracket and the game list give different scores`);
         if (cents(sa) !== cents(sb) && x[6] !== (sa > sb ? a : b)) fail(`${s.y} week ${w}: the bracket's winner has the lower score`);
-        games.push([s.y, w, kindOf[x[0]] || fail(`unknown round ${x[0]}`), a, cents(sa), b, cents(sb), Math.round((x[2] === a ? x[7] : 1 - x[7]) * 1000)]);
+        games.push([s.y, w, kindOf[x[0]] || fail(`unknown round ${x[0]}`), a, cents(sa), b, cents(sb)].concat(cents(sa) === cents(sb) && x[6] ? [x[6]] : []));   // level scores: who went through
       } else {
-        const third = semiLosers.length === 2 && semiLosers.includes(a) && semiLosers.includes(b);
+        const third = w > semiWeek && semiLosers.length === 2 && semiLosers.includes(a) && semiLosers.includes(b);
         games.push([s.y, w, third ? '3' : 'P', a, cents(sa), b, cents(sb)]);
       }
     }
@@ -57,36 +61,55 @@ function extract() {
   }
   games.sort((p, q) => p[0] - q[0] || p[1] - q[1] || Math.min(p[3], p[5]) - Math.min(q[3], q[5]));
 
-  // ratings after each regular week. A season can stand in history.html twice with different values;
-  // the right series is the one that ends on index.html's value for that season.
-  const known = new Set(chart.map(d => d.label));
-  const nameless = L.current.filter(id => !known.has(D.mg[id].f)), strangers = chart.filter(d => !ids.some(id => D.mg[id].f === d.label));
-  const chartFor = {};
-  for (const d of chart) { const id = L.current.find(i => D.mg[i].f === d.label); if (id) chartFor[id] = d.data; }
-  if (nameless.length === 1 && strangers.length === 1) chartFor[nameless[0]] = strangers[0].data;
-  const elo = {}, notes = [];
+  // ratings after each regular week: every series history.html holds, per manager and season
+  const series = {}, elo = {}, chartFor = {}, weekFor = {};
   for (const id of ids) {
-    elo[id] = {};
-    const series = {};
+    const mine = series[id] = {};
     for (const [y, w, r] of L.elo[id] || []) {
-      const list = series[y] = series[y] || [[]];
+      const list = mine[y] = mine[y] || [[]];
       if (w <= list[list.length - 1].length) list.push([]);
       const cur = list[list.length - 1];
       if (w !== cur.length + 1) fail(`${managers[id][1]} ${y}: rating for week ${cur.length + 1} is missing`);
       cur.push(r);
     }
-    for (const y of Object.keys(series)) {
-      let cand = series[y];
-      if (cand.length > 1 && cand.some(c => c.join() !== cand[0].join())) {
-        const end = (chartFor[id] || [])[chartYears.indexOf(+y)];
-        const n = cand.length;
-        cand = cand.filter(c => end != null && Math.abs(c[c.length - 1] - end) <= 0.51);
-        if (!cand.length) fail(`${managers[id][1]} ${y}: ${n} different rating series and none ends on index.html's value ${end}`);
-        notes.push(y);
+  }
+  const last1 = a => a[a.length - 1], near = (a, b) => Math.abs(a - b) <= 0.51;
+  const running = chartYears[chartYears.length - 1];
+  // index.html has the ratings with a decimal, by full name; a name spelled differently there is found by its ratings
+  for (const d of chart) {
+    let id = L.current.find(i => D.mg[i].f === d.label && ids.includes(i));
+    if (!id) {
+      const fits = ids.filter(i => !chart.some(c => c.label === D.mg[i].f) && d.data.some(v => v != null) &&
+        chartYears.every((y, k) => d.data[k] == null || (series[i][y] || []).some(c => near(last1(c), d.data[k]))));
+      if (fits.length === 1) id = fits[0]; else { notes.push(`index.html: "${d.label}" fits no single manager of history.html; whole-number ratings are used`); continue; }
+    }
+    chartFor[id] = d.data;
+    const wk = weekly.find(x => x.label === d.label); if (wk) weekFor[id] = wk.data.slice(1);
+  }
+  // A season can stand in history.html more than once with different values: the right series ends on index.html's value.
+  // For somebody who is not in index.html, take the position that was right for the others.
+  const place = {}, twice = new Set(), pickAt = (id, y) => {
+    const end = (chartFor[id] || [])[chartYears.indexOf(+y)];
+    return end == null ? -1 : series[id][y].findIndex(c => near(last1(c), end));
+  };
+  const differ = c => c.some(x => x.join() !== c[0].join());
+  for (const id of ids) for (const y of Object.keys(series[id])) if (differ(series[id][y])) { twice.add(y); const k = pickAt(id, y); if (k >= 0) (place[y] = place[y] || new Set()).add(k); }
+  for (const id of ids) {
+    elo[id] = {};
+    for (const y of Object.keys(series[id])) {
+      const c = series[id][y]; let k = 0;
+      if (differ(c)) {
+        k = pickAt(id, y);
+        if (k < 0 && (chartFor[id] || [])[chartYears.indexOf(+y)] == null && place[y] && place[y].size === 1) k = [...place[y]][0];
+        if (k < 0 || !c[k]) fail(`${managers[id][1]} ${y}: ${c.length} different rating series and nothing in index.html says which is right`);
       }
-      elo[id][y] = cand[0];
+      const e = c[k].slice(), wk = +y === running && weekFor[id], end = (chartFor[id] || [])[chartYears.indexOf(+y)];
+      if (wk) e.forEach((v, i) => { if (wk[i] != null && near(v, wk[i])) e[i] = wk[i]; });
+      if (end != null && near(last1(e), end)) e[e.length - 1] = end;
+      elo[id][y] = e;
     }
   }
+  if (twice.size) notes.push(`history.html holds the ratings of ${[...twice].join(', ')} more than once with different values; took the series that ends on index.html's value`);
 
   // season lines, checked against the games
   const lines = {};
@@ -97,7 +120,10 @@ function extract() {
       n++; if (mine > his) w++; else if (mine === his) t++;
     }
     if (l.w !== w || l.t !== t || l.w + l.l + l.t !== n) fail(`${managers[id][1]} ${l.y}: the season line says ${l.w}-${l.l}-${l.t}, the games say ${w}-${n - w - t}-${t}`);
-    if ((elo[id][l.y] || []).length < n) fail(`${managers[id][1]} ${l.y}: ${n} games but ${(elo[id][l.y] || []).length} weekly ratings`);
+    // the newest week's ratings may come a little after its scores; anything older must be there
+    const have = (elo[id][l.y] || []).length, S = seasons.find(s => s[0] === l.y);
+    if (have < n) { S[4] = 0; notes.push(`${managers[id][1]} ${l.y}: no rating yet for the newest week`); }
+    if (have < n - 1 || (have < n && games.some(g => g[0] === l.y && 'QSF'.includes(g[2])))) fail(`${managers[id][1]} ${l.y}: ${n} games but ${have} weekly ratings`);
     return [l.y, l.rank == null ? 0 : l.rank, l.res, l.seed == null ? 0 : l.seed, l.team || ''];
   });
 
@@ -109,7 +135,7 @@ function extract() {
     return [y, w, m, cents(plus)];
   });
   const data = {v: 1, through: [last[0], last[1]], managers, seasons, games, elo, lines, adjusted};
-  return {data, notes: [...new Set(notes)]};
+  return {data, notes};
 }
 
 function serialise(data) {
@@ -125,7 +151,7 @@ if (require.main === module) {
     const c = k => data.games.filter(g => k.includes(g[2])).length;
     console.log(`rivalries/data.js: ${Buffer.byteLength(text)} bytes, ${Object.keys(data.managers).length} managers, ${data.seasons.length} seasons (${data.seasons[0][0]}-${data.through[0]}), ` +
       `${c('R')} regular + ${c('QSF')} bracket + ${c('P3')} placement games, through ${data.through[0]} week ${data.through[1]}`);
-    if (notes.length) console.log(`note: history.html holds the ratings of ${notes.join(', ')} more than once with different values; took the series that ends on index.html's value`);
+    for (const n of notes) console.log('note: ' + n);
   } catch (e) { console.error('extract: ' + e.message + '\nrivalries/data.js was not changed.'); process.exitCode = 1; }
 }
 module.exports = {extract, serialise};

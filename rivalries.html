@@ -35,6 +35,7 @@ button{cursor:pointer;padding:0 14px}
 .pick button{padding:0;font-size:20px}
 .pa select{border-bottom:4px solid var(--a)} .pb select{border-bottom:4px solid var(--b)}
 .board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 12px;align-items:center;margin:20px 0 4px;text-align:center}
+.board:focus{outline:0}
 .board .nm{font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:break-word}
 .board .n{font-size:clamp(56px,17vw,104px);line-height:1;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .board .dash{color:var(--mute);font-size:32px}
@@ -45,7 +46,7 @@ section{margin-top:32px}
 h2{font-size:20px;line-height:1.25;margin-bottom:4px}
 h3{font-size:16px}
 h2+.sub{margin-bottom:10px;max-width:44em}
-.card{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:12px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:12px;overflow-x:auto}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin-bottom:6px}
 .key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .key i.ln{height:3px;width:16px;vertical-align:4px}
@@ -70,7 +71,7 @@ tr:last-child td{border-bottom:0}
 .list li:last-child{border-bottom:0}
 .list b{font-variant-numeric:tabular-nums}
 .ctl{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.ctl select{width:auto;max-width:100%}
+.ctl select{width:auto;max-width:100%;min-width:0}
 .jump{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:4px}
 .jump a{padding:8px 0;font-size:15px}
 .rec{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:14px;min-width:0}

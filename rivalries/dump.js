@@ -6,7 +6,7 @@ const C = require('./core.js'), L = C.load(require('./data.js'));
 const P = g => `${g.y}-W${g.w}`, r = (x, d) => { const v = +(+x).toFixed(d); return v === 0 ? 0 : v; }, pts = x => r(x / 100, 2);
 const game = g => g.win ? `${P(g)}:${g.win}>${g.lose}` : `${P(g)}:${Math.min(g.a, g.b)}=${Math.max(g.a, g.b)}`;
 const span = x => `${P(x.from)}..${P(x.to)}`;
-const VALUE = {season_luckiest: x => r(x, 2), season_unluckiest: x => r(x, 2), season_best_rating: x => x, season_worst_rating: x => x};
+const VALUE = {season_luckiest: x => r(x, 2), season_unluckiest: x => r(x, 2), season_best_rating: x => r(x, 1), season_worst_rating: x => r(x, 1), upset_regular: x => r(x, 1), upset_playoff: x => r(x, 1)};
 const HOLD = {season: s => `${s.m}@${s.y}`, game, streak: x => `${x.m}:${span(x)}`, streakpair: x => `${x.m}>${x.o}:${span(x)}`, week: x => `${x.m}@${P(x)}`,
   side: x => `${P(x.g)}:${x.m}/${C.other(x.g, x.m)}`, count: x => `${x.m}`, pair: p => `${p.a}-${p.b}`};
 const records = {}, R = C.records(L);

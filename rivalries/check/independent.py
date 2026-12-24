@@ -6,7 +6,8 @@ index.html, following rivalries/DEFINITIONS.md and nothing else in this folder.
 
     python rivalries/check/independent.py [--out PATH]
 
-Scores are held as whole hundredths and shares as fractions, so ties are exact.
+Scores are held as whole hundredths, ratings as whole tenths and shares as fractions,
+so ties are exact.
 """
 import argparse
 import json
@@ -17,7 +18,9 @@ from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-START = 1500
+START = 15000  # ratings are in tenths
+RES_ORDER = ["Champion", "Runner-up", "Semifinal", "Quarterfinal", "Missed"]
+TOLERANCE = 0.51
 HALF = Fraction(1, 2)
 
 
@@ -33,19 +36,33 @@ def points(c):
     return round(c / 100, 2)
 
 
+def tenths(x):
+    return round(x * 10)
+
+
+def rating(t):
+    return round(t / 10, 1)
+
+
+def whole(t):
+    """floor(x + 0.5) of a rating held in tenths"""
+    return (t + 5) // 10
+
+
 def share(w, l, t):
     return (w + t * HALF) / (w + l + t)
 
 
 class Game:
-    __slots__ = ("year", "week", "a", "b", "sa", "sb", "kind", "ra", "rb")
+    __slots__ = ("year", "week", "a", "b", "sa", "sb", "kind", "ra", "rb", "decided_for")
 
-    def __init__(self, year, week, a, sa, b, sb, kind):
+    def __init__(self, year, week, a, sa, b, sb, kind, decided_for=None):
         if a > b:
             a, sa, b, sb = b, sb, a, sa
         self.year, self.week, self.kind = year, week, kind
         self.a, self.sa, self.b, self.sb = a, sa, b, sb
         self.ra = self.rb = None
+        self.decided_for = decided_for  # who won a level playoff game, by the bracket
 
     @property
     def when(self):
@@ -57,11 +74,15 @@ class Game:
 
     @property
     def winner(self):
-        return None if self.sa == self.sb else self.a if self.sa > self.sb else self.b
+        if self.sa == self.sb:
+            return self.decided_for
+        return self.a if self.sa > self.sb else self.b
 
     @property
     def loser(self):
-        return None if self.sa == self.sb else self.b if self.sa > self.sb else self.a
+        if self.winner is None:
+            return None
+        return self.b if self.winner == self.a else self.a
 
     @property
     def margin(self):
@@ -94,49 +115,89 @@ def load_data():
     return json.loads(m.group(1))
 
 
-def load_index():
-    """{full name: {year: rating at the end of the regular season}}"""
-    page = read("index.html")
-    years = json.loads(re.search(r"const SEASONS = (\[.*?\]);", page).group(1))
+def js_const(page, name):
     # raw_decode stops at the end of the array, whatever follows it
-    start = re.search(r"const DATASETS = ", page).end()
-    sets = json.JSONDecoder().raw_decode(page, start)[0]
-    return {d["label"]: {y: v for y, v in zip(years, d["data"]) if v is not None} for d in sets}
+    start = re.search(r"const %s = " % name, page).end()
+    return json.JSONDecoder().raw_decode(page, start)[0]
 
 
-def match_labels(D, index):
-    """{manager: index.html ratings}. The one label nobody is called belongs to the one manager left."""
-    current = D["lg"]["current"]
-    out = {m: index[D["mg"][str(m)]["f"]] for m in current if D["mg"][str(m)]["f"] in index}
-    names = {D["mg"][str(m)]["f"] for m in out}
-    left_labels = [n for n in index if n not in names]
-    left_managers = [m for m in current if m not in out]
-    if len(left_labels) != len(left_managers) or len(left_labels) > 1:
-        raise SystemExit("labels without a manager: %s; managers without a label: %s" % (left_labels, left_managers))
-    if left_labels:
-        out[left_managers[0]] = index[left_labels[0]]
+def load_index():
+    """({label: {year: season-end rating}}, running season, {label: {week: rating}})"""
+    page = read("index.html")
+    years = js_const(page, "SEASONS")
+    ends = {d["label"]: {y: v for y, v in zip(years, d["data"]) if v is not None}
+            for d in js_const(page, "DATASETS")}
+    weeks = [re.match(r"Wk (\d+)$", x) for x in js_const(page, "WK_LABELS")]
+    weekly = {d["label"]: {int(w.group(1)): v for w, v in zip(weeks, d["data"]) if w and v is not None}
+              for d in js_const(page, "WK_DATASETS")}
+    return ends, years[-1], weekly
+
+
+def load_series(D):
+    """{(manager, year): [{week: rating}, ...]}: every series history.html holds, in its order"""
+    out = {}
+    for key, rows in D["lg"]["elo"].items():
+        for year, week, value in rows:
+            runs = out.setdefault((int(key), year), [])
+            if not runs or week <= max(runs[-1]):
+                runs.append({})
+            runs[-1][week] = value
+    return out
+
+
+def ends_on(run, goal):
+    return abs(run[max(run)] - goal) <= TOLERANCE
+
+
+def match_labels(D, series, ends):
+    """{manager: label in index.html}, by full name, else by the season-end ratings"""
+    years = defaultdict(set)
+    for m, year in series:
+        years[m].add(year)
+    out, left = {}, []
+    for label in ends:
+        named = [m for m in years if D["mg"][str(m)]["f"] == label]
+        if len(named) == 1:
+            out[named[0]] = label
+        else:
+            left.append(label)
+    for label in left:
+        fits = [m for m in years if m not in out and years[m] == set(ends[label])
+                and all(any(ends_on(run, v) for run in series[m, y]) for y, v in ends[label].items())]
+        if len(fits) != 1:
+            raise SystemExit("index.html label %r fits managers %s" % (label, fits))
+        out[fits[0]] = label
     return out
 
 
 def load_ratings(D, index):
-    """{(manager, year): {week: rating}}"""
-    labels = match_labels(D, index)
+    """{(manager, year): {week: rating in tenths}}"""
+    ends, running, weekly = index
+    series = load_series(D)
+    labels = match_labels(D, series, ends)
+    chosen, position = {}, defaultdict(set)
+    for (m, year), runs in series.items():
+        goal = ends[labels[m]].get(year) if m in labels else None
+        if len(runs) > 1 and goal is not None:
+            fits = [i for i, run in enumerate(runs) if ends_on(run, goal)]
+            if len(fits) != 1:
+                raise SystemExit("manager %d, %d: %d series end on %s" % (m, year, len(fits), goal))
+            chosen[m, year] = fits[0]
+            position[year].add(fits[0])
     out = {}
-    for key, rows in D["lg"]["elo"].items():
-        m = int(key)
-        series = defaultdict(list)
-        for year, week, value in rows:
-            runs = series[year]
-            if not runs or week <= max(runs[-1]):
-                runs.append({})
-            runs[-1][week] = value
-        for year, runs in series.items():
-            if len(runs) > 1:
-                goal = labels[m][year]
-                runs = [r for r in runs if abs(r[max(r)] - goal) <= 0.51]
-                if len(runs) != 1:
-                    raise SystemExit("manager %d, %d: %d series end on %s" % (m, year, len(runs), goal))
-            out[m, year] = runs[0]
+    for (m, year), runs in series.items():
+        pick = chosen.get((m, year), 0)
+        if len(runs) > 1 and (m, year) not in chosen:
+            if len(position[year]) != 1:
+                raise SystemExit("manager %d, %d: no telling which series is right" % (m, year))
+            pick = min(position[year])
+        run = {w: tenths(v) for w, v in runs[pick].items()}
+        if m in labels:
+            if year in ends[labels[m]]:
+                run[max(run)] = tenths(ends[labels[m]][year])
+            if year == running:
+                run.update((w, tenths(v)) for w, v in weekly.get(labels[m], {}).items())
+        out[m, year] = run
     return out
 
 
@@ -146,8 +207,8 @@ def load_games(D, ratings):
         year = s["y"]
         bracket = set()
         for _round, week, a, b, sa, sb, winner, _chance in D["lg"]["br"].get(str(year), []):
-            g = Game(year, week, a, cents(sa), b, cents(sb), "playoff")
-            if g.winner != winner:
+            g = Game(year, week, a, cents(sa), b, cents(sb), "playoff", winner)
+            if winner is not None and g.winner != winner:
                 raise SystemExit("bracket winner does not fit its score: " + g.label())
             bracket.add((week, g.a, g.b))
             games.append(g)
@@ -236,8 +297,8 @@ def build_records(D, games, ratings, seasons, pairs):
     rec["season_best_scoring"] = record(by_season("ratio"), max, dec(4))
     rec["season_worst_scoring"] = record(by_season("ratio"), min, dec(4))
     final = [(ratings[k][v["last"]], at(k)) for k, v in seasons.items()]
-    rec["season_best_rating"] = record(final, max, int)
-    rec["season_worst_rating"] = record(final, min, int)
+    rec["season_best_rating"] = record(final, max, rating)
+    rec["season_worst_rating"] = record(final, min, rating)
     rec["season_luckiest"] = record(by_season("luck"), max, dec(2))
     rec["season_unluckiest"] = record(by_season("luck"), min, dec(2))
     rec["champion_worst_record"] = record(by_season("share", lambda k: lines[k]["res"] == "Champion"), min, dec(4))
@@ -269,8 +330,8 @@ def build_records(D, games, ratings, seasons, pairs):
     counted = [g for g in games if g.kind != "placement"]
     for kind in ("regular", "playoff"):
         rec["upset_" + kind] = record([(g.upset_gap, g.label()) for g in counted
-                                       if g.kind == kind and g.upset_gap is not None], max, int)
-    weekly = [(r, "%d@%d-W%d" % (m, y, w)) for (m, y), run in ratings.items() for w, r in run.items()]
+                                       if g.kind == kind and g.upset_gap is not None], max, rating)
+    weekly = [(whole(r), "%d@%d-W%d" % (m, y, w)) for (m, y), run in ratings.items() for w, r in run.items()]
     rec["rating_peak"] = record(weekly, max, int)
     rec["rating_low"] = record(weekly, min, int)
 
@@ -279,8 +340,9 @@ def build_records(D, games, ratings, seasons, pairs):
     rec["game_high"] = record(sides, max, points)
     rec["game_low"] = record(sides, min, points)
     decided = [g for g in counted if g.winner is not None]
-    rec["game_blowout"] = record([(g.margin, g.label()) for g in decided], max, points)
-    rec["game_closest_win"] = record([(g.margin, g.label()) for g in decided], min, points)
+    apart = [g for g in decided if g.margin > 0]
+    rec["game_blowout"] = record([(g.margin, g.label()) for g in apart], max, points)
+    rec["game_closest_win"] = record([(g.margin, g.label()) for g in apart], min, points)
     rec["game_high_loss"] = record([(min(g.sa, g.sb), g.label()) for g in decided], max, points)
     rec["game_low_win"] = record([(max(g.sa, g.sb), g.label()) for g in decided], min, points)
     rec["game_high_total"] = record([(g.sa + g.sb, g.label()) for g in counted], max, points)
@@ -313,13 +375,20 @@ def build_records(D, games, ratings, seasons, pairs):
     return rec
 
 
-def build_pair(a, b, met, ranks):
+def who_finished_higher(x, y):
+    """0 for x, 1 for y, None when it cannot be told. x and y are (rank, res)."""
+    if x[0] is None or y[0] is None:
+        x, y = (RES_ORDER.index(x[1]),), (RES_ORDER.index(y[1]),)
+    return None if x[0] == y[0] else int(y[0] < x[0])
+
+
+def build_pair(a, b, met, finishes):
     def score(kind):
         results = [g.result(a) for g in met if g.kind == kind]
         return [results.count("W"), results.count("L"), results.count("T")]
 
     counted = [g for g in met if g.kind != "placement"]
-    decided = [g for g in counted if g.winner is not None]
+    decided = [g for g in counted if g.margin > 0]
     out = {"reg": score("regular"), "po": score("playoff")[:2], "placement": score("placement"),
            "points": [points(sum(g.sa for g in counted)), points(sum(g.sb for g in counted))],
            "closest": None, "biggest": None}
@@ -350,9 +419,13 @@ def build_pair(a, b, met, ranks):
     out["upset"] = None
     if upsets:
         gap = max(g.upset_gap for g in upsets)
-        out["upset"] = {"gap": gap, "games": [g.label() for g in upsets if g.upset_gap == gap]}
-    both = [(ranks[a][y], ranks[b][y]) for y in ranks[a] if y in ranks[b]]
-    out["higher"] = [sum(x < y for x, y in both), sum(y < x for x, y in both)]
+        out["upset"] = {"gap": rating(gap), "games": [g.label() for g in upsets if g.upset_gap == gap]}
+    out["higher"] = [0, 0]
+    for year in finishes[a]:
+        if year in finishes[b]:
+            side = who_finished_higher(finishes[a][year], finishes[b][year])
+            if side is not None:
+                out["higher"][side] += 1
     return out
 
 
@@ -365,10 +438,14 @@ def compute():
     for g in games:
         pairs[g.a, g.b].append(g)
     seasons = season_table(D, games)
-    ranks = {int(m): {l["y"]: l["rank"] for l in ls if l["rank"] is not None}
-             for m, ls in D["lg"]["lines"].items()}
+    lines = [(int(m), l) for m, ls in D["lg"]["lines"].items() for l in ls]
+    over = {l["y"] for _, l in lines if l["res"] == "Champion"}
+    finishes = {m: {} for m in managers}
+    for m, l in lines:
+        if l["y"] in over:
+            finishes[m][l["y"]] = (l["rank"], l["res"])
     return {"records": build_records(D, games, ratings, seasons, pairs),
-            "pairs": {"%d-%d" % k: build_pair(k[0], k[1], met, ranks) for k, met in pairs.items()}}
+            "pairs": {"%d-%d" % k: build_pair(k[0], k[1], met, finishes) for k, met in pairs.items()}}
 
 
 def main():

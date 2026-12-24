@@ -8,7 +8,8 @@
 
   // ---- words and numbers
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const nm = m => esc(D.managers[m][0]), full = m => esc(D.managers[m][1]), here = m => D.managers[m][2];
+  const same = {}, nm = m => esc(D.managers[m][same[D.managers[m][0]] > 1 ? 1 : 0]), full = m => esc(D.managers[m][1]), here = m => D.managers[m][2];
+  for (const m of L.ids) same[D.managers[m][0]] = (same[D.managers[m][0]] || 0) + 1;   // a short name two people share: use the full one
   const pts = x => (x / 100).toFixed(2), wlt = (w, l, t) => `${w}–${l}${t ? '–' + t : ''}`, pl = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
   const pct = x => (x * 100).toFixed(1) + '%', signed = (x, d) => { const t = Math.abs(x).toFixed(d); return (+t === 0 ? '' : x > 0 ? '+' : '−') + t; };
   const KIND = {R: 'Regular season', Q: 'Quarterfinal', S: 'Semifinal', F: 'Final', 3: 'Third-place game', P: 'Placement game'};
@@ -19,12 +20,8 @@
   const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 
   // ---- addresses: #jerry-vs-gindi and #records
-  const slug = {}, bySlug = Object.create(null);
-  for (const m of L.ids) {
-    let s = D.managers[m][0].toLowerCase().replace(/[^a-z0-9]+/g, '');
-    if (!s || bySlug[s] || s === 'records') s += m;
-    slug[m] = s; bySlug[s] = m;
-  }
+  const slug = C.slugs(D), bySlug = Object.create(null);
+  for (const m of L.ids) bySlug[slug[m]] = m;
   const link = (a, b) => `#${slug[a]}-vs-${slug[b]}`;
   const vs = (a, b, text) => `<a href="${link(a, b)}">${text || nm(a) + ' vs ' + nm(b)}</a>`;
   const R = C.records(L), start = R.pair_most_playoff.holders.concat(R.pair_most_meetings.holders).find(p => here(p.a) && here(p.b)) || {a: L.ids[0], b: L.ids[1]};
@@ -57,7 +54,7 @@
   const score = (g, a, b) => `${nm(a)} ${pts(C.score(g, a))}, ${nm(b)} ${pts(C.score(g, b))}`;
   function favText(g) {
     if (!g.counted) return '';
-    if (!g.fav) return g.k === 'R' && g.w === 1 ? 'No favourite: every rating starts at 1500' : 'No favourite: equal ratings';
+    if (!g.fav) return g.k === 'R' && g.w === 1 ? 'No favourite: every rating starts at 1500' : 'No favourite: ratings level';
     return `${nm(g.fav)} favoured by ${g.gap}${g.upset ? ', upset' : ''}`;
   }
 
@@ -84,7 +81,7 @@
     });
     box.innerHTML = `<div class="key"><span><i style="background:var(--a)"></i>${nm(p.a)} won (up)</span><span><i style="background:var(--b)"></i>${nm(p.b)} won (down)</span>${p.po[0] + p.po[1] ? '<span><b>P</b> playoff game</span>' : ''}</div>` +
       slider(`Every meeting of ${full(p.a)} and ${full(p.b)}, oldest first`, c.length, W, H, `<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--edge)"/>${s}`);
-    walk(box, c.length, xs, i => { const g = c[i]; return `<b>${at(g)}${big(g) ? ', ' + big(g).toLowerCase() : ''}:</b> ${score(g, p.a, p.b)}. ${g.win ? `${nm(g.win)} by ${pts(g.margin)}` : 'Tied'}.`; }, c.length - 1);
+    walk(box, c.length, xs, i => { const g = c[i]; return `<b>${at(g)}${big(g) ? ', ' + big(g).toLowerCase() : ''}:</b> ${score(g, p.a, p.b)}. ${!g.win ? 'Tied' : g.margin ? `${nm(g.win)} by ${pts(g.margin)}` : `Level scores, ${nm(g.win)} went through`}.`; }, c.length - 1);
   }
 
   function drawRatings(p) {
@@ -94,7 +91,9 @@
       const n = Math.max(...ms.map(m => (E[m][season] || []).length));
       xsLab = [...Array(n + 1).keys()]; get = (m, w) => !E[m][season] ? null : w === 0 ? 1500 : E[m][season][w - 1]; name = w => w ? `After ${season} week ${w}` : `Start of ${season}`;
     } else {
-      const ys = ms.flatMap(seasonsOf), lo = Math.min(...ys), hi = Math.max(...ys);
+      const ys = ms.flatMap(m => Object.keys(E[m]).map(Number));
+      if (!ys.length) { box.innerHTML = '<p>No ratings yet.</p>'; return; }
+      const lo = Math.min(...ys), hi = Math.max(...ys);
       xsLab = []; for (let y = lo; y <= hi; y++) xsLab.push(y);
       get = (m, y) => E[m][y] && E[m][y].length ? E[m][y][E[m][y].length - 1] : null; name = y => L.season[y] && L.season[y].done ? `End of the ${y} regular season` : `${y} so far`;
     }
@@ -115,7 +114,7 @@
     });
     box.innerHTML = `<div class="key"><span><i style="background:var(--a);border-radius:50%"></i>${nm(p.a)}</span><span><i style="background:var(--b)"></i>${nm(p.b)}</span>${season ? '<span>▼ they met</span>' : ''}</div>` +
       slider(`Ratings of ${full(p.a)} and ${full(p.b)}, ${season ? season + ' by week' : 'end of each season'}`, n, W, H, s);
-    walk(box, n, xsLab.map((x, i) => X(i)), i => { const v = ms.map(m => get(m, xsLab[i])); return `<b>${name(xsLab[i])}:</b> ${ms.map((m, k) => `${nm(m)} ${v[k] == null ? 'not in the league' : v[k]}`).join(', ')}.`; }, n - 1);
+    walk(box, n, xsLab.map((x, i) => X(i)), i => { const v = ms.map(m => get(m, xsLab[i])); return `<b>${name(xsLab[i])}:</b> ${ms.map((m, k) => `${nm(m)} ${v[k] != null ? v[k] : L.line[m][season || xsLab[i]] ? 'no rating yet' : 'not in the league'}`).join(', ')}.`; }, n - 1);
   }
 
   function gameRows(list, p, tie) {
@@ -139,7 +138,7 @@
         verdict += !c.who ? '. The last one was a tie.' : c.who === lead ? ` and ${last}.` : `${lead ? ', but' : '.'} ${nm(c.who)} ${last}.`;
       }
     }
-    h += `<div class="board" role="group" aria-label="${full(a)} ${wa}, ${full(b)} ${wb}${tt ? ', ' + pl(tt, 'tie') : ''}"><div class="nm">${full(a)}</div><span></span><div class="nm">${full(b)}</div>` +
+    h += `<div class="board" id="board" tabindex="-1" role="group" aria-label="${full(a)} ${wa}, ${full(b)} ${wb}${tt ? ', ' + pl(tt, 'tie') : ''}"><div class="nm">${full(a)}</div><span></span><div class="nm">${full(b)}</div>` +
       `<div class="n">${n ? wa : '–'}</div><div class="dash">${n ? '–' : 'v'}</div><div class="n">${n ? wb : '–'}</div></div>` +
       `<p class="verdict">${verdict}</p>${n ? `<p class="sub c">${pl(n, 'meeting')}${tt ? `, ${pl(tt, 'tie')}` : ''}, regular season and playoffs, ${years([...new Set(p.counted.map(g => g.y))])}</p>` : ''}` +
       `<div class="share"><button type="button" id="copy">Copy link to this rivalry</button><span id="copied" role="status" class="sub"></span></div>`;
@@ -154,12 +153,12 @@
         row(avg(0), 'Points per meeting', avg(1)) + row(p.streakA.n, 'Longest win streak', p.streakB.n) +
         row(p.favA[0] + p.favA[1] + p.favA[2] ? wlt(...p.favA) : 'never', 'Record as the favourite', p.favB[0] + p.favB[1] + p.favB[2] ? wlt(...p.favB) : 'never') +
         row(ups(a), 'Upset wins', ups(b)) + (p.higher[0] + p.higher[1] ? row(p.higher[0], 'Seasons finished higher', p.higher[1]) : '') + '</tbody></table>' +
-        `<p class="sub">Favourite: the higher Elo rating before the game.${p.noFav ? ` ${pl(p.noFav, 'meeting')} had none, because the ratings were equal.` : ''}</p></div></section>`;
+        `<p class="sub">Favourite: the higher Elo rating before the game.${p.noFav ? ` ${pl(p.noFav, 'meeting')} had none, because the ratings were level.` : ''}${p.unordered.filter(y => y !== D.through[0]).length ? ` Finished higher leaves out ${years(p.unordered.filter(y => y !== D.through[0]))}: no final place is recorded and both went equally far.` : ''}</p></div></section>`;
       const st = [[a, p.streakA], [b, p.streakB]].filter(x => x[1].n > 1);
       if (st.length) h += `<section><h2>Streaks</h2><ul class="card list">` + st.map(([m, s]) => `<li><b>${nm(m)}: ${s.n} in a row</b>${s.runs.map(r => `<span class="tag">${at(r.from)} to ${at(r.to)}</span>`).join('')}</li>`).join('') + '</ul></section>';
     }
     const po = p.counted.filter(g => g.k !== 'R').reverse();
-    if (n) h += `<section><h2>Playoff meetings</h2>` + (po.length ? `<ul class="card list">` + po.map(g => `<li><b>${g.y} ${KIND[g.k].toLowerCase()}:</b> ${nm(g.win)} ${pts(C.score(g, g.win))}, ${nm(g.lose)} ${pts(C.score(g, g.lose))}<span class="tag">${favText(g)}.${adjText(g) ? ' ' + adjText(g) + '.' : ''}${g.chance == null ? '' : ` The history page's own odds that day: ${nm(g.win)} ${Math.round((g.win === g.a ? g.chance : 1 - g.chance) * 100)}%.`}</span></li>`).join('') + '</ul>' : '<p class="sub">None. They have never met in the championship bracket.</p>') + '</section>';
+    if (n) h += `<section><h2>Playoff meetings</h2>` + (po.length ? `<ul class="card list">` + po.map(g => `<li><b>${g.y} ${KIND[g.k].toLowerCase()}:</b> ${g.win ? score(g, g.win, g.lose) : score(g, a, b)}${g.margin ? '' : g.win ? `. Level scores, ${nm(g.win)} went through` : '. Tied'}<span class="tag">${favText(g)}.${adjText(g) ? ' ' + adjText(g) + '.' : ''}</span></li>`).join('') + '</ul>' : '<p class="sub">None. They have never met in the championship bracket.</p>') + '</section>';
     if (n > 1) h += `<div class="two"><section><h2>Closest</h2><div class="card">${gameRows(topOf(p.closest).map(x => ({g: x.g, v: pts(x.v)})), p, 'Margin')}</div></section>` +
       (p.biggest.holders.length ? `<section><h2>Most one-sided</h2><div class="card">${gameRows(topOf(p.biggest).map(x => ({g: x.g, v: pts(x.v)})), p, 'Margin')}</div></section>` : '') + '</div>';
     if (n) h += `<section><h2>Favourites who lost</h2>` + (p.upsets.length ? `<p class="sub">Biggest rating gap first.</p><div class="card">${gameRows(p.upsets.slice().sort((x, y) => y.gap - x.gap).map(g => ({g, v: g.gap})), p, 'Rating gap')}</div>` : '<p class="sub">None. The lower-rated side has never won.</p>') + '</section>';
@@ -167,7 +166,7 @@
     const ys = [...new Set(seasonsOf(a).concat(seasonsOf(b)))].sort((x, y) => y - x);
     if (season && !ys.includes(season)) season = 0;
     h += `<section><h2>How the ratings moved</h2><p class="sub">Elo rating. Everyone restarts at 1500 each season; playoff games do not move it.</p><div class="ctl"><label for="yr">Show</label><select id="yr"><option value="0">All seasons</option>${ys.map(y => `<option value="${y}"${y === season ? ' selected' : ''}>${y}, week by week</option>`).join('')}</select></div><div class="card" id="ratings"></div></section>`;
-    const cell = (m, y) => { const s = L.rows.find(s => s.m === m && s.y === y); return s ? `${wlt(s.w, s.l, s.t)}<span class="tag">${s.rank ? 'finished ' + s.rank : RES[s.res] || esc(s.res)}<br>rating ${s.elo}<br>luck ${signed(s.luck, 1)}</span>` : '<span class="tag">not in the league</span>'; };
+    const cell = (m, y) => { const s = L.rows.find(s => s.m === m && s.y === y); if (!s && L.line[m][y]) return '<span class="tag">not started</span>'; return s ? `${wlt(s.w, s.l, s.t)}<span class="tag">${s.rank ? 'finished ' + s.rank : RES[s.res] || esc(s.res)}${s.elo == null ? '' : `<br>rating ${s.elo}`}<br>luck ${signed(s.luck, 1)}</span>` : '<span class="tag">not in the league</span>'; };
     h += `<section><h2>Season by season</h2><p class="sub">Regular-season record, final place, end rating, and luck: wins above what the scores deserved.</p><div class="card"><table><thead><tr><th>Season</th><th>${A}</th><th>${B}</th></tr></thead><tbody>${ys.map(y => `<tr><td>${y}</td><td>${cell(a, y)}</td><td>${cell(b, y)}</td></tr>`).join('')}</tbody></table></div></section>`;
     if (p.all.length) h += `<section><h2>All games</h2>${p.all.length > n ? '<p class="sub">Third-place and placement games are listed but count in nothing above.</p>' : ''}<div class="card"><table><thead><tr><th>When</th><th class="r">${A}</th><th class="r">${B}</th></tr></thead><tbody>${p.all.slice().reverse().map(g =>
       `<tr><td>${g.y} wk ${g.w}<span class="tag">${[big(g), favText(g), adjText(g)].filter(Boolean).join('. ')}</span></td><td class="r ${g.win === a ? 'wa' : ''}">${pts(C.score(g, a))}</td><td class="r ${g.win === b ? 'wb' : ''}">${pts(C.score(g, b))}</td></tr>`).join('')}</tbody></table></div></section>`;
@@ -181,6 +180,7 @@
       $('copied').textContent = ok ? 'Copied' : 'Copy the address from the address bar';
     };
     $('sa').value = a; $('sb').value = b;
+    for (const [id, other] of [['sa', b], ['sb', a]]) for (const o of $(id).options) o.disabled = +o.value === other;
   }
 
   // ---- record book
@@ -197,9 +197,11 @@
     streakpair: r => [vs(r.m, r.o, `${nm(r.m)} over ${nm(r.o)}`), `${at(r.from)} to ${at(r.to)}`],
     week: x => [full(x.m), `after ${at(x)}${(g => g ? `, ${g.win === x.m ? 'a win over' : g.win ? 'a loss to' : 'a tie with'} ${nm(C.other(g, x.m))}` : '')(L.regular.find(g => g.y === x.y && g.w === x.w && (g.a === x.m || g.b === x.m)))}`],
     count: (x, k) => [full(x.m), k === 'playoff_trips_most' ? years(x.years) : x.years.map(y => { const f = L.counted.find(g => g.y === y && g.k === 'F'); return `${y}${f ? ` (${k === 'titles_most' ? 'beat' : 'lost to'} ${nm(C.other(f, x.m))})` : ''}`; }).join(', ')],
-    pair: p => [vs(p.a, p.b), `${wlt(p.w, p.l, p.t)}${p.po ? `, ${pl(p.po, 'playoff game')} among them` : ''}`]
+    pair: (p, k) => { const po = p.games.filter(g => g.k !== 'R'); return [vs(p.a, p.b), k === 'pair_most_playoff' ? po.map(g => `${g.y} ${KIND[g.k].toLowerCase()} (${g.win ? nm(g.win) : 'tie'})`).join(', ')
+      : `${wlt(p.w, p.l, p.t)} from ${at(p.games[0])} to ${at(p.games[p.games.length - 1])}${po.length ? `, ${pl(po.length, 'playoff game')} among them` : ''}`]; }
   };
   const p1 = x => pts(x) + ' pts', rel = x => signed((x - 1) * 100, 1) + '%', inRow = x => `${x} in a row`;
+  const scoring = () => { const o = []; for (const [y, , , f] of D.seasons) { const r = o[o.length - 1]; if (r && r[0] === f) r[1].push(y); else o.push([f, [y]]); } return o.map(([f, ys]) => `${esc(f)} ${years(ys)}`).join(', '); };
   const BOOK = [
     ['Seasons', 'seasons', 'Regular season only. A season counts once all its regular weeks are played.', [
       ['season_best_record', 'Best record', pct], ['season_worst_record', 'Worst record', pct],
@@ -210,10 +212,10 @@
     ['Streaks', 'streaks', 'Regular season, except the one over a single opponent, which includes playoff games. A tie ends a streak.', [
       ['streak_win', 'Longest winning streak', inRow], ['streak_loss', 'Longest losing streak', inRow],
       ['streak_win_season', 'Longest winning streak inside one season', inRow], ['streak_loss_season', 'Longest losing streak inside one season', inRow], ['streak_pair', 'Longest winning streak over one opponent', inRow]]],
-    ['Upsets and ratings', 'upsets', 'An upset is a win by the side with the lower Elo rating before the game.', [
+    ['Upsets and ratings', 'upsets', 'An upset is a win by the side with the lower Elo rating before the game. Highest and lowest ratings are compared as whole numbers, because most weeks are published that way.', [
       ['upset_regular', 'Biggest regular-season upset', x => x + ' rating points'], ['upset_playoff', 'Biggest playoff upset', x => x + ' rating points'],
-      ['rating_peak', 'Highest rating ever reached', String], ['rating_low', 'Lowest rating ever reached', String]]],
-    ['Single games', 'games', 'Regular season and playoffs. Scoring changed from Standard (to 2016) to ¼ PPR (2017), ½ PPR (2018–2023) and full PPR (from 2024), so later years score more.', [
+      ['rating_peak', 'Highest rating after any week', String], ['rating_low', 'Lowest rating after any week', String]]],
+    ['Single games', 'games', 'Regular season and playoffs. Scoring rules changed over the years (' + scoring() + '), so scores from different years are not measured the same way.', [
       ['game_high', 'Highest score', p1], ['game_low', 'Lowest score', p1], ['game_blowout', 'Biggest win', p1], ['game_closest_win', 'Narrowest win', p1],
       ['game_high_loss', 'Most points in a loss', p1], ['game_low_win', 'Fewest points in a win', p1], ['game_high_total', 'Most points by both sides', p1]]],
     ['Trophies', 'trophies', '', [['titles_most', 'Most titles', String], ['runnerup_most', 'Most finals lost', String], ['playoff_trips_most', 'Most playoff trips', String]]],
@@ -253,25 +255,30 @@
   }
   function route() {
     let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { /* keep the raw text */ }
-    h = h.toLowerCase(); say('');
-    if (h === 'records' || h.startsWith('records-')) {
+    h = h.toLowerCase().trim(); say('');
+    const inBook = $('book').contains(document.activeElement);
+    const r = h.match(/^records(-[a-z]+)?(?![a-z0-9])/);
+    if (r) {
+      h = r[0];
       const changed = show('book'), s = h.length > 7 && document.getElementById(h);
       if (s) { s.scrollIntoView(); s.focus({preventScroll: true}); } else if (changed) scrollTo(0, 0);
       return;
     }
-    const m = h.match(/^([a-z0-9]+)-vs-([a-z0-9]+)$/), a = m && bySlug[m[1]], b = m && bySlug[m[2]];
-    if (a && b && a !== b) now = {a, b};
+    const m = h.match(/^([a-z0-9]+)-vs-([a-z0-9]+)(?![a-z0-9])/)   /* chat apps add full stops and ?utm= */, a = m && bySlug[m[1]], b = m && bySlug[m[2]];
+    if (a && b && a !== b) { now = {a, b}; if (location.hash !== link(a, b)) history.replaceState(null, '', link(a, b)); }
     else { if (h) say('That link does not name two managers of this league. Pick a pair below.'); history.replaceState(null, '', link(now.a, now.b)); }
-    if (show('pair')) scrollTo(0, 0);
+    if (show('pair')) { scrollTo(0, 0); if (inBook) $('board').focus({preventScroll: true}); }
   }
-  const go = (a, b) => { location.hash = link(a, b); };
-  $('sa').onchange = e => { const m = +e.target.value; go(m, m === now.b ? now.a : now.b); };
-  $('sb').onchange = e => { const m = +e.target.value; go(m === now.a ? now.b : now.a, m); };
+  // quick changes in a row (arrow keys on a list) make one step for the Back button, not one each
+  let last = 0;
+  const go = (a, b) => { const t = Date.now(), quick = t - last < 1500; last = t; if (quick) { history.replaceState(null, '', link(a, b)); route(); } else location.hash = link(a, b); };
+  $('sa').onchange = e => { const m = +e.target.value; go(m, now.b); };
+  $('sb').onchange = e => { const m = +e.target.value; go(now.a, m); };
   $('swap').onclick = () => go(now.b, now.a);
   let lastW = innerWidth;
   addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (view === 'pair') { const p = C.pair(L, now.a, now.b); if (p.counted.length) drawMargins(p); drawRatings(p); } } });
   addEventListener('hashchange', route);
   const s0 = D.seasons[0][0], [ty, tw] = D.through;
-  $('foot').innerHTML = `<p>Every game from ${s0} to ${ty} week ${tw}, taken from the league <a href="history.html">history page</a>. Playoff means the championship bracket; third-place and placement games never count in a record.</p><p>Ratings are whole numbers, so a favourite by 1 or 2 points is close to a coin flip. Luck is wins minus the wins that week's scores would earn against the whole league.</p>`;
+  $('foot').innerHTML = `<p>Every game from ${s0} to ${ty} week ${tw}, taken from the league <a href="history.html">history page</a>. Playoff means the championship bracket; third-place and placement games never count in a record.</p><p>Ratings come from the league pages: with a decimal for season ends and the running season, as whole numbers for other weeks. A favourite by 1 or 2 points is close to a coin flip. Luck is wins minus the wins that week's scores would earn against the whole league.</p>`;
   options(); route();
 })();
