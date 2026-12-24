@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Make the lighter pages from the three generated pages. Reads the originals, never writes them.
-   Usage: python3 build.py [--small-photos] [output folder]   (after `npm install` in this folder)
-   --small-photos asks ESPN's resizer for 200-pixel copies of the round thumbnails. They look the same but are not
-   pixel-identical, so the checked prototype is built without it."""
+   Usage: python3 build.py [--full-photos] [output folder]   (after `npm install` in this folder)
+   Thumbnails use 200-pixel copies from ESPN's own resizer (360 for the bigger draft ones); --full-photos keeps the original files."""
 import hashlib, json, pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-SMALL = '--small-photos' in sys.argv
+SMALL = '--full-photos' not in sys.argv
 OUT = pathlib.Path(([a for a in sys.argv[1:] if a[0] != '-'] or [HERE.parent])[0]).resolve()
 CHART = 'chart-line-4.4.1.min.js'
 CDN = '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>\n'
@@ -24,7 +23,7 @@ def dumps(o):
     j = json.dumps(o, separators=(',', ':'), ensure_ascii=False)
     if SMALL:
         j = re.sub(r'(<span class=\\"face[^>]*><img [^>]*src=\\"https://a\.espncdn\.com/)(i/headshots/nfl/players/full/\d+\.png)',
-                   r'\1combiner/i?img=/\2&amp;w=200', j)
+                   lambda m: f"{m[1]}combiner/i?img=/{m[2]}&amp;w={360 if 'face lg' in m[1] else 200}", j)
     return j
 
 
@@ -79,6 +78,9 @@ def history():
         q = j.replace('\\', '\\\\').replace("'", "\\'")
         (folder / f'{k}.js').write_bytes(f"__part('{k}','{ver[k]}','{q}')\n".encode())
     page = h[:s] + dumps(core).replace('</', '<\\/') + h[e:]
+    if SMALL:                               # the one thumbnail the view code writes itself (Team loyalty)
+        page = swap(page, '<img class="tface" src="https://a.espncdn.com/i/headshots/nfl/players/full/${q.pid}.png"',
+                    '<img class="tface" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${q.pid}.png&amp;w=200"')
     font = re.search(r"@import url\('(https://fonts\.googleapis\.com/[^']+)'\);\n", page)
     page = swap(page, font.group(0), '')     # @import held the first paint until two other sites had answered
     page = swap(page, '<style>', '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'

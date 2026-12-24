@@ -2,6 +2,7 @@
 // Usage: EXT_DIR=... node verify-pixels.js <phone|desktop> <charts index c | charts index c2 | charts luck-history c | charts luck-history c2 | history | taps>
 const {chromium} = require('playwright'), path = require('path'), {PNG} = require('pngjs'), pixelmatch = require('pixelmatch'), fs = require('fs');
 const server = require('./server'), ROOT = path.resolve(__dirname, '../../../..'), [size, set, only, part] = process.argv.slice(2);
+process.env.SAME_PHOTOS = '1';               // the resized address gets the full photo here, so everything but the resizing is compared exactly
 const VP = {phone: {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 2}, desktop: {viewport: {width: 1366, height: 768}}}[size];
 const P = 'https://site.test/', Q = process.env.CONTROL ? P : P + 'docs/reviews/prototype/'   ; // CONTROL=1: the original against itself
 let n = 0, bad = [], ctx;
@@ -72,7 +73,9 @@ async function history() {
     ...[2011, 2015, 2018, 2022, 2026].flatMap(y => TABS.map(t => `#y=${y}&tab=${t[0]}`)), '#y=2012&tab=rosters&w=5&pos=1', '#y=2023&tab=draft&m=8', '#y=2020&tab=moves&m=5']);
   for (const h of list) {
     await Promise.all([a, b].map(async p => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(40); await idle(p); await p.evaluate(() => document.fonts.ready); }));
-    await a.waitForTimeout(100);
+    // photos on screen must have arrived in both
+    await Promise.all([a, b].map(p => p.waitForFunction(() => [...document.querySelectorAll('#app img')].every(i => { const r = i.getBoundingClientRect(); return i.complete || r.top > innerHeight || r.left > innerWidth; }))));
+    await a.waitForTimeout(150);
     await same('history.html' + h, a, b);
   }
   const fonts = await Promise.all([a, b].map(p => p.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family + f.weight + f.style + f.unicodeRange).sort().join())));
@@ -80,7 +83,7 @@ async function history() {
   check('history errors', !a.errs.length && !b.errs.length, b.errs.join());
 }
 async function taps() {                      // real clicks and picks on the live pages, then trouble
-  const [a, b] = await Promise.all([open(P + 'history.html'), open(Q + 'history.html')]), html = p => p.evaluate(() => [location.hash, scrollY, document.getElementById('app').innerHTML].join('\n'));
+  const [a, b] = await Promise.all([open(P + 'history.html'), open(Q + 'history.html')]), html = p => p.evaluate(() => [location.hash, scrollY, document.getElementById('app').innerHTML.replace(/combiner\/i\?img=\/(i\/headshots\/nfl\/players\/full\/\d+\.png)&amp;w=(200|360)/g, '$1')].join('\n'));
   const both = async (name, f) => { await Promise.all([a, b].map(async p => { await f(p); await p.waitForTimeout(80); await idle(p); await p.waitForTimeout(40); })); const [x, y] = await Promise.all([html(a), html(b)]); check(name, x === y); };
   let seed = 7; const rnd = k => (seed = seed * 48271 % 2147483647) % k;
   for (let i = 0; i < 160; i++) {            // a random walk over every link, row and picker on the page

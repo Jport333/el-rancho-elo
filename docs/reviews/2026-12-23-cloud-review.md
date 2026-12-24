@@ -3,7 +3,7 @@
 **`history.html` is the only heavy page, for two separate reasons:**
 
 1. **It sends all 16 seasons of data before showing anything.** The lighter copy fixes this: on a slow phone connection the page is ready in 1.1 seconds instead of 6.7, with nothing on it changed.
-2. **Its small player photos are full-size files**, 5 to 10 MB on the front page alone. The lighter copy still has these. ESPN's own resizer cuts them by 87%, but the result is not pixel-identical, so I measured it as an option and left it out of the copy.
+2. **Its small player photos are full-size files**, 5 to 10 MB on the front page alone. The lighter copy now asks ESPN's own resizer for small ones, which cuts them by 87%. Jerry approved this after the first version of this review. The small photos look the same but are not pixel-identical; everything else is.
 
 The cost of the first fix: the first tap into a new view takes 0.6 to 1.6 seconds on that connection, and it needs a connection.
 
@@ -33,7 +33,7 @@ The phone size also slows the processor to a quarter speed.
 
 Middle value of 3 fresh loads on the same slow connection.
 
-| | Size | Original | Lighter copy | Copy with resized thumbnails (option) |
+| | Size | Original | Copy, full-size photos | **Lighter copy as it is now** |
 |---|---|---|---|---|
 | Total download | Phone | 6.0 MB | 5.0 MB | **0.8 MB** |
 | | Desktop | 11.1 MB | 10.2 MB | **1.4 MB** |
@@ -47,7 +47,7 @@ Middle value of 3 fresh loads on the same slow connection.
 | | Desktop | 0.02 s | 0.88 s | 0.89 s |
 
 The browser loaded 20 photos on the phone and 38 on desktop. Each is a 600×436 file, about 280 KB, drawn 43 to 58 pixels tall.
-With resized thumbnails, about 2% of the pixels in the list of champions change slightly.
+With the small photos, about 2% of the pixels in the list of champions change slightly.
 
 ### Opening `history.html` from a link to one view (phone)
 
@@ -108,14 +108,15 @@ The generators are not in this repository, so I name them from comments inside t
    - `cloud.js`, `loyalty.js`, `tds.js`: one each from `lg`
    - `league.js`: everything else in `lg`
 3. **Give each file a short code made from its content**, and list the codes in the page as `PARTS`. A page left open during a rebuild then notices the mismatch and reloads once, instead of mixing two weeks of numbers.
-4. **Add [`loader.js`](prototype/tools/loader.js)** just before `render`, rename the existing `render(keep)` to `draw(keep)`, and add the `#loading` box and its style. No view code changes.
+4. **Add [`loader.js`](prototype/tools/loader.js)** just before `render`, rename the existing `render(keep)` to `draw(keep)`, and add the `#loading` box and its style.
 5. **Load the fonts without blocking:** replace the `@import` line with the `<link>` tags `build.py` writes.
 6. **Publish the page and `history-data/` in the same commit.** If a new view reads a new field, that field must be in a file its view loads. If the front page reads it, add it to the list in step 1.
 
-7. **Optional, and the biggest saving left:** use resized photos for the round thumbnails (`el_rancho_history_faces.py`, the `<span class="face…">` images).
+7. **Ask ESPN for small copies of the thumbnails:** the `<span class="face…">` images from `el_rancho_history_faces.py`, and the `tface` image in the Team loyalty view code.
    Change `https://a.espncdn.com/i/headshots/nfl/players/full/ID.png` to
    `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/ID.png&amp;w=200`.
-   `python3 build.py --small-photos` does this. Leave the large photos on season and manager pages alone.
+Use `w=360` for the bigger draft photos (`face lg`), which looked soft on a phone at 200. Leave the large photos on season and manager pages alone.
+   `build.py` does this; `--full-photos` turns it off.
 
 ### `index.html` (generator not named in the page)
 
@@ -133,7 +134,7 @@ The generators are not in this repository, so I name them from comments inside t
 | Check | Amount | Differences |
 |---|---|---|
 | `history.html` data put back together and compared | 894,136 values | 0 |
-| `history.html` view code compared as text | all of it | 0 |
+| `history.html` view code compared as text | all of it | 0, apart from one photo address |
 | `history.html` views drawn in both and compared as HTML | 12,776 at each size | 0 |
 | Views opened fresh from a link | 176 at each size | 0 |
 | Full-page screenshots of `history.html`, every pixel | 61 at each size | 0 |
@@ -142,6 +143,9 @@ The generators are not in this repository, so I name them from comments inside t
 
 The views cover every season, tab, week and manager, the Scoring cloud's settings, and every season range by position and measure for Team loyalty.
 Team loyalty has more combinations than that; I did not draw all of them.
+
+These compare everything except the resizing: a thumbnail counts as equal when it points to the same photo, and the screenshots gave both versions the full-size file.
+For the resizing itself, I checked that ESPN has a small copy of every thumbnail in the data (114 players, plus 702 in Team loyalty), and compared the front page, a draft and Records side by side by eye.
 
 As a control, I changed one player's score by 0.01 and one Elo value by 0.1. The checks caught both, and I put both back.
 
@@ -153,7 +157,7 @@ Three things went wrong on the way:
 
 ### The sub-agent that tried to prove a difference
 
-It wrote its own tests and was not told my results. It ran before the photo fix above, so it has not tested that change. **With a working connection and JavaScript on, it found no difference in what any page finally shows.** It did prove these:
+It wrote its own tests and was not told my results. It ran before the photo fix and the small photos, so it has not tested those two changes. **With a working connection and JavaScript on, it found no difference in what any page finally shows.** It did prove these:
 
 | Difference | Who would notice |
 |---|---|

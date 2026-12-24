@@ -36,7 +36,7 @@ async function shots(list) {                 // draw each state, return a hash a
     history.replaceState(null, '', location.pathname + h);
     try { render(); } catch (e) { err = e.message; }
     while (box && !box.hidden) { if (/Couldn/.test(box.textContent)) { err = box.textContent; break; } await new Promise(r => setTimeout(r, 5)); }
-    const x = new TextEncoder().encode(err ? 'ERR ' + err : app.innerHTML);
+    const x = new TextEncoder().encode(err ? 'ERR ' + err : app.innerHTML.replace(/combiner\/i\?img=\/(i\/headshots\/nfl\/players\/full\/\d+\.png)&amp;w=(200|360)/g, '$1'));
     out.push([Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', x))).map(b => b.toString(16).padStart(2, '0')).join(''), x.length, err]);
   }
   return out;
@@ -55,7 +55,7 @@ async function shots(list) {                 // draw each state, return a hash a
     else for (const h of part) {             // each state in a newly opened page: catches a view that asks for too little data
       const p = await open(URLS[1] + h);
       await p.waitForFunction(() => document.getElementById('loading').hidden && document.getElementById('app').innerHTML);
-      rb.push(await p.evaluate(async () => { const x = new TextEncoder().encode(document.getElementById('app').innerHTML);
+      rb.push(await p.evaluate(async () => { const x = new TextEncoder().encode(document.getElementById('app').innerHTML.replace(/combiner\/i\?img=\/(i\/headshots\/nfl\/players\/full\/\d+\.png)&amp;w=(200|360)/g, '$1'));
         return [Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', x))).map(b => b.toString(16).padStart(2, '0')).join(''), x.length, '']; }));
       await p.close();
     }

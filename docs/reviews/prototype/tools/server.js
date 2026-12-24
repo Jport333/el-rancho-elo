@@ -16,8 +16,8 @@ exports.start = async root => {
     else if (host === 'cdn.jsdelivr.net') { file = EXT + '/chart.umd.js'; enc = 'br'; }
     else if (host === 'fonts.googleapis.com') file = EXT + '/fonts.css';
     else if (host === 'fonts.gstatic.com') { file = EXT + '/fonts/' + path.basename(u.pathname); enc = ''; }
-    else if (host === 'a.espncdn.com') {     // real photos if saved in EXT_DIR/img (full size) and EXT_DIR/img200 (resized), else one pixel
-      const q = u.searchParams.get('img'), f = `${EXT}/${q ? 'img200' : 'img'}/${path.basename(q || u.pathname)}`, px = fs.existsSync(f) ? fs.readFileSync(f) : PX;
+    else if (host === 'a.espncdn.com') {     // real photos if saved in EXT_DIR/img (full size) and EXT_DIR/img200 and img360 (resized), else one pixel
+      const q = u.searchParams.get('img'), f = `${EXT}/${q && !process.env.SAME_PHOTOS ? 'img' + u.searchParams.get('w') : 'img'}/${path.basename(q || u.pathname)}`, px = fs.existsSync(f) ? fs.readFileSync(f) : PX;
       log.push({host, path: req.url, bytes: px.length, raw: px.length, standin: px === PX});
       res.writeHead(200, {'content-type': 'image/png', 'content-length': px.length, 'cache-control': 'max-age=600'}); return res.end(px);
     }
