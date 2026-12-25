@@ -59,6 +59,8 @@ print('history.html: view code outside the loader is the same text:', a == b[:cu
 ok = not bad
 for f in ('index.html', 'luck-history.html'):
     x, y = (R / f).read_bytes().decode(), (P / f).read_bytes().decode()
+    # the two intended changes: a fixed-height box round each chart, and the option that makes the chart fill it
+    y = re.sub(r'<div class="plot" style="height:(\d+)px">(<canvas id="c2?" height="\1"></canvas>)</div>', r'\2', y).replace('maintainAspectRatio: false, ', '')
     names = re.findall(r'^const ([A-Z_]+) = (\[.*\]);$', x, re.M)
     same = all(f'const {n} = {v};' in y for n, v in names)
     strip = lambda h: re.sub(r'<script.*?</script>|<style.*?</style>|\s+', '', h, flags=re.S)

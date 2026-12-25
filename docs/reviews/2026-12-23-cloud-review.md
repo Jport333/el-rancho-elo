@@ -115,14 +115,19 @@ The generators are not in this repository, so I name them from comments inside t
 7. **Ask ESPN for small copies of the thumbnails:** the `<span class="face…">` images from `el_rancho_history_faces.py`, and the `tface` image in the Team loyalty view code.
    Change `https://a.espncdn.com/i/headshots/nfl/players/full/ID.png` to
    `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/ID.png&amp;w=200`.
-Use `w=360` for the bigger draft photos (`face lg`), which looked soft on a phone at 200. Leave the large photos on season and manager pages alone.
+   Use `w=360` for the bigger draft photos (`face lg`), which looked soft on a phone at 200. Leave the large photos on season and manager pages alone.
    `build.py` does this; `--full-photos` turns it off.
 
 ### `index.html` (generator not named in the page)
 
 1. Remove the jsDelivr `<script>` from the head.
 2. Put `<script src="chart-line-4.4.1.min.js"></script>` just before the chart script at the end of the page, and publish that file beside it. It is the same Chart.js 4.4.1 with only the line-chart parts.
-3. Add `#c { display:block; height:520px; } #c2 { display:block; height:480px; }` so nothing moves when the charts appear.
+3. Fix the shrinking charts:
+   - Wrap each chart in a box of its own height: `<div class="plot" style="height:520px"><canvas id="c" height="520"></canvas></div>`, and the same with 480 for `c2`.
+   - Add the styles `.plot { position:relative; }` and `.plot canvas { display:block; height:100%; }`.
+   - Add `maintainAspectRatio: false,` after `responsive: true,` in the chart options.
+
+   The box also holds the chart's place, so nothing moves when it appears.
 
 ### `luck-history.html` (generator not named in the page)
 
@@ -139,7 +144,7 @@ Use `w=360` for the bigger draft photos (`face lg`), which looked soft on a phon
 | Views opened fresh from a link | 176 at each size | 0 |
 | Full-page screenshots of `history.html`, every pixel | 61 at each size | 0 |
 | Random walk of 160 taps, with Back and resizing | 1 at each size | 0 |
-| Chart pages: pixels, tooltips, legend taps, table sorting, resizing | about 1,330 checks per page and size | 0 |
+| Chart pages: pixels, tooltips, legend taps, table sorting, resizing | about 1,380 checks per page and size | 0, apart from the shrinking fix |
 
 The views cover every season, tab, week and manager, the Scoring cloud's settings, and every season range by position and measure for Team loyalty.
 Team loyalty has more combinations than that; I did not draw all of them.
@@ -151,13 +156,13 @@ As a control, I changed one player's score by 0.01 and one Elo value by 0.1. The
 
 Three things went wrong on the way:
 - My first chart copy made the page 50 pixels taller on desktop. The checks caught it and it is fixed.
-- My first resize test failed, but it also failed when comparing the original with itself. I rewrote it, and the results above are from the new version.
+- My first resize test failed, but it also failed when comparing the original with itself. I rewrote it. After the shrinking fix I changed it again, to compare each resized copy with the original opened fresh at that width.
 
 - With real photos, my first copy made a tap wait 7 to 12 seconds behind them. The loader now drops unfinished photos from the view being left, and puts them back if the new view fails to load. I reran every `history.html` check in the table after that change, and the results above are from the rerun.
 
 ### The sub-agent that tried to prove a difference
 
-It wrote its own tests and was not told my results. It ran before the photo fix and the small photos, so it has not tested those two changes. **With a working connection and JavaScript on, it found no difference in what any page finally shows.** It did prove these:
+It wrote its own tests and was not told my results. It ran before the photo fix and the small photos, so it has not tested those two changes, nor the chart fix. **With a working connection and JavaScript on, it found no difference in what any page finally shows.** It did prove these:
 
 | Difference | Who would notice |
 |---|---|
@@ -171,10 +176,14 @@ It wrote its own tests and was not told my results. It ran before the photo fix 
 
 It also saw the scroll position land 2 to 4 pixels off after a reload, once, and did not repeat it.
 
-## A fault in the originals
+## A fault in the originals, fixed in the copies
 
-**The charts on `index.html` and `luck-history.html` shrink when the window narrows and never grow back.** After a resize they stay about 257 pixels wide until the page is reloaded.
-Turning a phone sideways and back may do the same. The copies behave the same way, because the task was to change nothing.
+**In the originals, the charts on `index.html` and `luck-history.html` shrink when the window changes width and never grow back** until the page is reloaded. In the tests they stayed about 257 pixels wide.
+
+The cause: the card takes its height from the chart, and Chart.js caps the chart at the card's height. Once a chart shrinks, the smaller card keeps it small.
+
+Jerry asked for the fix after the first version of this review. Each chart now fills a box of fixed height, the same 520 and 480 pixels it has when the page opens.
+After five different sets of window changes, including turning a phone and turning it back, each copy ends up the same as the original opened fresh at that width. The chart drawings match exactly. In the rest of the window, a few pixels in a card's corner can differ by one colour step out of 255, which nobody could see.
 
 ## What I did not cover
 

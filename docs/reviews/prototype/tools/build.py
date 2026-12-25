@@ -31,13 +31,19 @@ def chart_pages():
     subprocess.run([str(HERE / 'node_modules/.bin/esbuild'), 'chart-entry.js', '--bundle', '--minify', '--format=iife',
                     '--legal-comments=inline', f'--outfile={OUT / CHART}', '--log-level=warning'], cwd=HERE, check=True)
     lib = f'<script src="{CHART}"></script>\n'
-    # hold each chart's final box from the first paint, so nothing jumps when the chart is drawn
     for name in ('index.html', 'luck-history.html'):
         h = (ROOT / name).read_bytes().decode()
         h = swap(h, CDN, '')
         boxes = re.findall(r'<canvas id="(c2?)" height="(\d+)"></canvas>', h)
         assert len(boxes) == 2
-        h = h.replace('</style>', '  ' + ' '.join(f'#{i} {{ display:block; height:{px}px; }}' for i, px in boxes) + '\n</style>', 1)
+        # each chart fills a box of fixed height. Before, the card took its height from the chart and the chart was capped
+        # by the card, so a chart that shrank once (narrow window, turned phone) could never grow back.
+        # The box also holds the chart's place until it is drawn.
+        for i, px in boxes:
+            c = f'<canvas id="{i}" height="{px}"></canvas>'
+            h = swap(h, c, f'<div class="plot" style="height:{px}px">{c}</div>')
+        h = h.replace('</style>', '  .plot { position:relative; }\n  .plot canvas { display:block; height:100%; }\n</style>', 1)
+        h = swap(h, 'responsive: true, interaction', 'responsive: true, maintainAspectRatio: false, interaction')
         if name == 'index.html':
             h = swap(h, '<script>\nconst SEASONS', lib + '<script>\nconst SEASONS')
         else:                               # the table needs no chart library: draw it first

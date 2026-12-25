@@ -50,11 +50,18 @@ async function charts() {
       const t = await Promise.all([a, b].map(async p => { await p.click(`th[data-k="${k}"]`); return p.evaluate(() => document.getElementById('t').outerHTML); }));
       check('table by ' + k, t[0] === t[1]);
     }
-    if (part === 'c') for (const steps of [[320], [700, 1100], [844, 390], [1920, 1366, 500]]) {   // turn the phone, resize the window: new pages each time
-      const [c, d] = await Promise.all([open(P + f), open(Q + f)]);
-      const st = []; for (const p of [c, d]) { await p.bringToFront(); await p.waitForTimeout(1300); const r = [];
-        for (const w of steps) { await p.setViewportSize({width: w, height: 800}); await p.waitForTimeout(1300); r.push(JSON.stringify(await p.evaluate(chartState)), (await p.screenshot()).toString('base64')); } st.push(r); }
-      st[0].forEach((x, i) => check(`${f} resize ${steps} ${i}`, x === st[1][i])); await c.close(); await d.close();
+    if (part === 'c') for (const steps of [[320], [320, 700, 1100], [844, 390], [1920, 1366, 500], [390, 844, 390]]) {
+      // turn the phone, resize the window: the copy must end up exactly like the ORIGINAL opened fresh at that width
+      const d = await open(Q + f); await d.waitForTimeout(1300);
+      for (const w of steps) { await d.setViewportSize({width: w, height: 800}); await d.waitForTimeout(700); }
+      await d.waitForTimeout(700);
+      const c = await open(P + f, {width: steps.at(-1), height: 800}); await c.waitForTimeout(1500);
+      const [x, y] = [await c.evaluate(chartState), await d.evaluate(chartState)];
+      for (const i of [0, 1]) for (const k of Object.keys(x[i])) check(`${f} resize ${steps} ${x[i].id} ${k}`, x[i][k] === y[i][k]);
+      // Chromium redraws a card's rounded corner up to one colour step (of 255) differently after a resize: allow 20 such pixels, nothing more
+      const [m, o] = [await c.screenshot(), await d.screenshot()].map(s => PNG.sync.read(s)); let px = 0, step = 0;
+      for (let i = 0; i < m.data.length; i++) { const e = Math.abs(m.data[i] - (o.data[i] ?? 999)); if (e) { px++; step = Math.max(step, e); } }
+      check(`${f} resize ${steps} picture`, m.data.length === o.data.length && step <= 1 && px <= 60, `${px} values, step ${step}`); await c.close(); await d.close();
     }
     const text = await Promise.all([a, b].map(p => p.evaluate(() => document.body.innerText))); check(f + ' text', text[0] === text[1]);
     if (part === 'c2') for (const sel of ['.card >> nth=0', '.card >> nth=1', 'body']) {
