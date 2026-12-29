@@ -180,6 +180,19 @@ td.lg1{width:30px;padding-right:0}
 .heat th.l{text-align:left;padding-right:8px;white-space:nowrap}.heat td.z{background:var(--paper)}
 .heat td.sel{outline:3px solid #b54708;outline-offset:-3px}
 
+/* fingers: 44 px targets */
+@media (pointer:coarse){
+  .topnav a{padding:12px 11px;min-width:44px;text-align:center}
+  .tabs a,.tabs.sm a{padding-top:12px;padding-bottom:12px}
+  .hero .eyebrow a,.hero .meta a{padding:15px 0}
+  tr.go td{padding-top:12px;padding-bottom:12px}
+  .hm td[onclick]{min-width:44px;height:44px;vertical-align:middle}
+  td>a,.heat th.l a{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
+  summary{padding:12px 0}
+  select{min-height:44px}
+  .ctl label{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+}
+
 /* player faces: broadcast strips (geometry + palette from el_rancho_matchup_banner.py) */
 .strip{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}
 .fan{position:relative;height:184px;overflow:hidden;background:#182135;color:#eef2fb;border-radius:4px;
@@ -259,7 +272,8 @@ const seqInk = x => inkOn(seqCol(x));
 const LIVE_Y = () => LG().live ? LG().live.season : 9999;
 // phones: charts draw on a narrower canvas with bigger text, so labels stay readable once scaled to the screen
 const SMALL = () => innerWidth < 700;
-const chartFS = W => SMALL() ? Math.round(W / 34) : 12;
+// at least 11.2 px once the chart is scaled to the screen; part = the share of the page's width the chart gets
+const chartFS = (W, part = 1) => Math.max(SMALL() ? 18 : 12, Math.ceil(11.2 * W / ((Math.min(innerWidth, 1080) - 40) * part - 24)));
 const CUR = () => new Set(LG().current);           // the managers in the league now (Rivalries, Elo, Luck)
 const curFirst = (a, b) => (mgrStats()[b]?.seasons || 0) - (mgrStats()[a]?.seasons || 0) || nm(a).localeCompare(nm(b));
 function yrs(list) {                                // [2011..2016, 2019..2026] -> "2011–2016, 2019–2026"
@@ -312,7 +326,7 @@ function fitTicks(ticks, X, FS) {
 
 // ---------- svg line chart: series [{pts: [[x, y]], col, w, label, op}]
 function lineChart(series, o) {
-  const W = o.w || (SMALL() ? 600 : 1000), H = o.h || (SMALL() ? 380 : 320), FS = chartFS(W), L = FS * 3.6, R = o.r ?? FS * 6, T = 14, B = FS * 2.2;
+  const W = o.w || (SMALL() ? 600 : 1000), H = o.h || (SMALL() ? 380 : 320), FS = chartFS(W, o.part), L = FS * 3.6, R = o.r ?? FS * 6, T = 14, B = FS * 2.2;
   const xs = series.flatMap(s => s.pts.map(p => p[0]));
   const ys = series.flatMap(s => s.pts.map(p => p[1])).concat(o.hline != null ? [o.hline] : []);
   const x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs);
@@ -344,8 +358,8 @@ function scatter(pts, o) {   // pts [{x, y, col, r, op, title, lab, ring}]
   let g = '';
   for (let v = o.y0; v <= o.y1; v += o.ystep) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef0f4"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
   for (let v = o.x0; v <= o.x1; v += o.xstep) g += `<text x="${X(v)}" y="${H - FS * 1.7}" text-anchor="middle">${v}</text>`;
-  g += `<text x="${(W + L) / 2}" y="${H - 2}" text-anchor="middle">${esc(o.xlab)}</text>`;
-  g += `<text x="12" y="${T + 6}" transform="rotate(-90 12 ${T + 6})" text-anchor="end">${esc(o.ylab)}</text>`;
+  g += `<text x="${(W + L) / 2}" y="${H - FS * 0.35}" text-anchor="middle">${esc(o.xlab)}</text>`;
+  g += `<text x="${FS}" y="${T + 6}" transform="rotate(-90 ${FS} ${T + 6})" text-anchor="end">${esc(o.ylab)}</text>`;
   if (o.diag) g += `<line x1="${X(o.x0)}" y1="${Y(o.x0)}" x2="${X(o.x1)}" y2="${Y(o.x1)}" stroke="#6b7486" stroke-dasharray="4 4"/>`;
   for (const p of pts) g += p.ring
     ? `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r || 4}" fill="#fff" stroke="${p.col}" stroke-width="2"><title>${esc(p.title)}</title></circle>`
@@ -355,8 +369,17 @@ function scatter(pts, o) {   // pts [{x, y, col, r, op, title, lab, ring}]
     const c = labs.at(-1);
     if (c && c.y === p.y && p.x - c.x < (o.x1 - o.x0) / 12) { c.lab += ' ' + p.lab; c.x = p.x; } else labs.push({...p});
   }
+  const put = [], dots = pts.filter(p => p.lab);   // a label goes right of its dot, else to the left, above or below: the first place that is free
+  for (const p of labs) {
+    const w = p.lab.length * FS * 0.62, x = X(p.x), y = Y(p.y), d = (p.r || 4) + 3;
+    const places = [0, -FS, FS].flatMap(up => [[x + d, y + up], [x - d - w, y + up]]).filter(([a]) => a > L && a + w < W);
+    const clear = ([a, b]) => put.every(q => Math.abs(q.ly - b) >= FS * 0.9 || a > q.lx + q.w || q.lx > a + w);
+    const bare = ([a, b]) => dots.every(q => Math.abs(Y(q.y) - b) > FS / 2 || X(q.x) < a - 3 || X(q.x) > a + w + 3);
+    [p.lx, p.ly] = places.find(c => clear(c) && bare(c)) || places.find(clear) || places[0] || [x + d, y];
+    p.w = w; put.push(p);
+  }
   for (const p of labs)
-    g += `<text x="${X(p.x) + (p.r || 4) + 3}" y="${Y(p.y) + FS / 3}" style="fill:${p.col};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">${esc(p.lab)}</text>`;
+    g += `<text x="${p.lx}" y="${p.ly + FS / 3}" style="fill:${p.col};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">${esc(p.lab)}</text>`;
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" width="${W}" style="font-size:${FS}px" role="img" aria-label="${esc(o.aria)}">${g}</svg></div>`;
 }
 
@@ -781,7 +804,7 @@ function vLive(p) {
   return page('live', hero(`${L.season} · after Week ${lw} of ${L.weeks}`, `${L.season} season`, 'odds, ranges, the road ahead.'),
     `<div class="grid g2" style="margin-top:22px"><div><div class="sec">Standings now</div>
       <table><tr><th>#</th><th>Team</th><th>W-L</th><th class="r">PF</th><th class="r">Elo</th></tr>${stand}</table></div>
-    <div><div class="sec">Elo so far (everyone starts at 1500)</div>${lineChart(eloSeries, {w: 520, h: 300, hline: 1500, r: 70,
+    <div><div class="sec">Elo so far (everyone starts at 1500)</div>${lineChart(eloSeries, {w: 520, h: 300, hline: 1500, part: innerWidth > 760 ? 0.49 : 1, r: chartFS(520, innerWidth > 760 ? 0.49 : 1) * 5,
       xticks: [0].concat(L.eloWeeks || L.played).map(w => [w, w ? 'Wk ' + w : 'start']), fit: true, aria: `${L.season} Elo`, ystep: 20})}</div></div>
     <div class="sec">Projections (${L.sims.toLocaleString('en-US')} simulated seasons)</div>
     <p class="note">Model: <b>${esc(L.model || 'team strength')}</b> · run ${esc(L.ran || '')}${L.modelNote ? ' · ' + esc(L.modelNote) : ''}</p>
@@ -910,7 +933,7 @@ function pctile(sorted, v) {             // share of all values below v
 // Horizontal beeswarm: points run left to right, so it fits a phone without sideways scrolling. One band per season
 // (year by year), or one band holding every season (all years in one cloud, Jerry 2026-10-02 11:14).
 function swarm(rows, hl, o) {
-  const small = SMALL(), W = small ? 600 : 1000, FS = chartFS(W), R = 12, L = o.byYear ? FS * 2.6 : 12;
+  const small = SMALL(), W = small ? 600 : 1000, FS = chartFS(W), R = FS * 1.4, L = o.byYear ? FS * 2.6 : FS * 1.4;   // room for half of the end labels
   const groups = o.byYear ? [...new Set(rows.map(r => r.y))].sort((a, b) => a - b) : [null];
   const vs = rows.map(r => r.v).sort((a, b) => a - b), span = vs.at(-1) - vs[0];
   const step = span > 160 ? 25 : span > 70 ? 10 : 5;
@@ -1181,14 +1204,14 @@ function vLoyalty(p) {
     <p class="note">Share of each manager's ${what}${posTxt}, ${span}, by the NFL team the player suited up for that week. With no favorite,
       every team would get 1/32 = 3.1% (the dashed line). Click a row, a heat-map cell or a bar to dig in.</p>
     <div class="sec">Each manager's team</div>
-    <table><tr><th></th><th>Manager · team</th><th class="r">Share</th><th>vs an even 3.1%</th><th>Next two</th></tr>${leaders}</table>
+    <table><tr><th></th><th>Manager · team</th><th class="r">Share</th><th>vs an even 3.1%</th><th class="xs">Next two</th></tr>${leaders}</table>
     <div class="sec">Every manager, every NFL team</div>
     <p class="note">Each cell is the team's share of that manager's ${what}, in percent; darker = bigger. Columns run from the team the league leans on most.</p>
     ${heat}
     <div class="sec">${LOGO(tsel)} ${esc(full(hl))} and the ${esc(N[tsel])}</div>
     <div class="grid g2"><div><div class="sub" style="margin-bottom:6px">Top ${top.length} teams, ${span}${posTxt}</div><table>${bars}</table></div>
       <div><div class="sub" style="margin-bottom:6px">${esc(N[tsel].split(' ').at(-1))} share season by season (rank among ${esc(nm(hl))}'s teams)</div>
-      <table><tr><th>Season</th><th class="r">Share</th><th class="r">Rank</th><th class="r">${{pts: 'Points', starts: 'Starts', weeks: 'Weeks'}[meas]}</th><th>Top team</th></tr>${seasons}</table></div></div>
+      <table><tr><th>Season</th><th class="r">Share</th><th class="r">Rank</th><th class="r xs">${{pts: 'Points', starts: 'Starts', weeks: 'Weeks'}[meas]}</th><th class="xs">Top team</th></tr>${seasons}</table></div></div>
     <div class="sub" style="margin:14px 0 6px">${esc(N[tsel])} players on ${esc(nm(hl))}'s roster, ${span}${posTxt}</div>
     <table><tr><th></th><th>Player</th><th class="r">Starter pts</th><th class="r">Starts</th><th class="r">Roster-weeks</th><th>Seasons</th></tr>${prow}</table>
     <div class="sec">Missing roster-weeks</div>
@@ -1200,7 +1223,7 @@ function vLoyalty(p) {
       ${A.retired} roster-weeks of retired quarterbacks (Drew Brees and Eli Manning in 2021) still counted for their old teams.
       ${noneTot} roster-weeks now count for no team: retired or unsigned players nobody could start. Players who sat out a whole season
       injured or suspended stay with their club.</p>
-    <table><tr><th>Manager</th><th class="r">Weeks</th><th class="r">No NFL team</th><th>Who</th></tr>${gapRows}</table>`);
+    <table><tr><th>Manager</th><th class="r">Weeks</th><th class="r">No NFL team</th><th class="xs">Who</th></tr>${gapRows}</table>`);
 }
 
 // ---------- Touchdown distance (Jerry iMessage 2026-10-23 01:12: "add the TD chart to the El Rancho history site")
@@ -1567,17 +1590,26 @@ function depth(s, p) {
     return {m: +m, sh, st, tot: st.reduce((a, r) => a + Math.max(r[1], 0), 0)};
   }).sort((a, b) => b.sh - a.sh);
   const xmax = Math.max(...rows.map(r => r.tot));
+  // a surname goes in its block only where it fits; the points always show. The text is measured in the block's own
+  // type (a guess by letter count dropped names that fit), and the strip is 68% of the page, 340 px at least.
+  const stripW = Math.max(340, (Math.min(innerWidth, 1080) - 40) * .68);
+  const pen = typeof document == 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  const fam = pen ? getComputedStyle(document.body).fontFamily : '';
+  const fits = (t, wd, bold) => {
+    if (pen) pen.font = `${bold ? 600 : 400} 12px ${fam}`;
+    return (pen ? pen.measureText(t).width * 1.08 : t.length * 7.2) + 6 <= wd / 100 * stripW;   // 8% and 6 px to spare: the web font may load after the first draw
+  };
   const bars = rows.map(r => {
     const segs = r.st.filter(x => x[1] > 0).map((x, j) => {
       const [bg, fg] = j < 3 ? DRAMP[j] : DGRAY, wd = x[1] / xmax * 100;
       const last = (x[0] || '?').split(' ').filter(t => !/^(jr|sr|ii|iii|iv)\.?$/i.test(t)).at(-1);
       return `<span title="${esc(x[0])} ${f1(x[1])}" style="width:${wd}%;background:${bg};color:${fg};display:inline-block;
         overflow:hidden;white-space:nowrap;text-overflow:clip;font-size:12px;line-height:26px;text-align:center;
-        border-right:1px solid #fff;${j < 3 ? 'font-weight:600' : ''}">${wd > 9 ? esc(last) + ' ' + Math.round(x[1]) : wd > 4 ? Math.round(x[1]) : ''}</span>`;
+        border-right:1px solid #fff;${j < 3 ? 'font-weight:600' : ''}">${wd > 9 && fits(last + ' ' + Math.round(x[1]), wd, j < 3) ? esc(last) + ' ' + Math.round(x[1]) : wd > 4 ? Math.round(x[1]) : ''}</span>`;
     }).join('');
     const neg = r.st.filter(x => x[1] < 0).map(x => `${esc(x[0])} ${MINUS}${f1(-x[1])}`).join(', ');
     return `<tr class="${r.m == JERRY ? 'me' : ''}"><td><b>${esc(nm(r.m))}</b></td>
-      <td style="width:70%"><div style="display:flex">${segs}</div>${neg ? `<div class="sub">Under 0, not drawn: ${neg}</div>` : ''}</td>
+      <td style="width:70%"><div style="display:flex;min-width:340px">${segs}</div>${neg ? `<div class="sub">Under 0, not drawn: ${neg}</div>` : ''}</td>
       <td class="r num">${f1(r.tot)}</td><td class="r num"><b>${pct(r.sh)}</b></td></tr>`;
   }).join('');
   return `<p class="note">Top-3 share: the share of a team's starter points that came from its 3 best starters that week
