@@ -169,6 +169,17 @@ td.num,.hm td{white-space:nowrap}
 @media (max-width:560px){.g3{grid-template-columns:1fr}.xs{display:none}.lb{min-width:90px}
   .hm td{min-width:26px;padding:4px 3px;font-size:12px}
   .hm th{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;padding:4px 2px;font-size:11px}}
+/* Bench luck (Jerry iMessage 2026-12-29 14:19) */
+.bbar{display:flex;gap:2px;height:10px;margin-top:6px}.bbar.big{height:28px;margin:0 0 8px}
+.bbar i{display:block;min-width:2px}.bl{background:var(--blue)}.bb{background:var(--orange)}.bs{background:var(--faint)}
+.bk{display:inline-block;width:10px;height:10px;margin-right:6px}
+.btab td:first-child{width:44%}
+.bwk{background:var(--paper);border:1px solid var(--rule);margin-bottom:8px}
+.bwk summary{position:relative;min-height:44px;padding:10px 72px 10px 12px;cursor:pointer}
+.bpt{position:absolute;right:12px;top:10px;font-weight:700}.bln{display:block}
+.bwk td.bkd{white-space:nowrap}
+@media (max-width:560px){.bwk td .sub{display:block}}
+
 /* Team loyalty (Jerry iMessage 2026-10-05 07:03): logos, even-share bars, manager x team heat map */
 .tlogo{width:24px;height:24px;object-fit:contain;vertical-align:middle}
 .tface{width:34px;height:25px;object-fit:cover;object-position:top;border-radius:4px;background:#e6eaf0;vertical-align:middle}
@@ -239,7 +250,7 @@ td.lg1{width:30px;padding-right:0}
 // Inlined by scripts/el_rancho_history_site.py ahead of the season code; uses its helpers
 // (D, S, MG, JERRY, esc, nm, full, f1, MINUS, go, params). Data: D.lg from el_rancho_league_pages.py.
 const LG = () => D.lg;
-const PAGES = [['', 'Seasons'], ['managers', 'Managers'], ['h2h', 'Rivalries'], ['records', 'Records'], ['luck', 'Luck'],
+const PAGES = [['', 'Seasons'], ['managers', 'Managers'], ['h2h', 'Rivalries'], ['records', 'Records'], ['luck', 'Luck'], ['bench', 'Bench luck'],
                ['elo', 'Elo'], ['cloud', 'Scoring cloud'], ['tds', 'TD distance'], ['loyalty', 'Team loyalty'], ['live', 'LIVEYEAR'], ['facts', 'Fun facts'], ['data', 'Data check']];
 function topnav(v) {
   return `<nav class="topnav"><div class="wrap">${PAGES.map(([k, t]) => `<a class="${(v || '') === k ? 'on' : ''}"
@@ -596,7 +607,7 @@ function vRecords() {
   const wp = l => (l.w + l.t / 2) / l.g;
   const seasonCols = [['Season', r => r.y], ['Team', r => esc(nm(r.m))], ['W-L', r => rec(r), 'num'], ['Pts/g', r => f1(r1(r.pf / r.g)), 'r num'],
     ['Result', r => r.res === 'Champion' ? '🏆' : esc(resTxt(r.res))]];
-  const P = LG().players, DV = LG().draftValue, PU = LG().pickups, BN = LG().bench;
+  const P = LG().players, DV = LG().draftValue, PU = LG().pickups;
   const badge = s => s ? ` <span class="badge sv">${esc(s)}</span>` : '';
   const pick = r => `${r[2]}.${String(r[1] - (r[2] - 1) * S[r[0]].n).padStart(2, '0')}`;
   const rb = r => r[7] ? ' <span class="badge rb">rebuilt</span>' : '';
@@ -643,10 +654,7 @@ function vRecords() {
       Jerry's 2011 trade of Arian Foster to Taxe before Week 4 is on the 2011 Trades tab.</p>
     <div class="grid g2"><div><div class="sec">Biggest FAAB bids</div>${tbl(LG().faab.slice(0, 10), [['Season', r => r[0]], ['Manager', r => esc(nm(r[1]))],
       ['Player', r => esc(r[2])], ['Bid', r => `<b>$${r[3]}</b>`, 'r num']])}</div>
-    <div><div class="sec">Points left on the bench (2019 on)</div>${tbl(BN.career, [['Manager', r => esc(full(r[0]))], ['Per week', r => `<b>${f1(r[1])}</b>`, 'r num'],
-      ['Weeks', r => r[2], 'r num']])}<p class="note">What the best legal lineup from the same roster would have added, per week. Lower is better.</p></div></div>
-    <div class="sec">Worst lineup weeks (most bench points left)</div>${tbl(BN.worst.slice(0, 10), [['When', r => `${r[0]} · Wk ${r[1]}`],
-      ['Manager', r => esc(full(r[2]))], ['Scored', r => f1(r[4]), 'r num'], ['Left on bench', r => `<b>${f1(r[3])}</b>`, 'r num']])}`);
+    <div><div class="sec">Points left on the bench</div><p class="note"><a href="#v=bench" style="display:inline-block;padding:12px 0">Luck or a bad call? See Bench luck →</a></p></div></div>`);
 }
 
 // ---------- Luck (the 12 managers in the league now; regular season and title luck kept apart, Jerry 2026-10-02 11:14)
@@ -1250,7 +1258,72 @@ function vTds() {
       Source: nflverse play-by-play; counts match nflverse's weekly player stats. NFL-wide, not El Rancho rosters.</p></section>`);
 }
 
-const VIEWS = {managers: vManagers, manager: vManager, h2h: vH2H, records: vRecords, luck: vLuck, elo: vElo, cloud: vCloud, tds: vTds, live: vLive,
+// ---------- Bench luck (Jerry iMessage 2026-12-29 14:19: the bench points, skill or luck)
+// The numbers are one saved result, data/el-rancho-bench-luck.json (scripts/el_rancho_bench_luck.py). Each trio is
+// [luck, bad call, same tier]: the starter was ranked higher, lower, or in the same tier as the man who sat.
+function vBench() {
+  const B = LG().benchLuck;
+  if (!B || B.missing) return page('bench', hero('Points left on the bench', 'Not ready', ''),
+    '<p class="note" style="margin-top:20px">The bench numbers could not be read when this page was built. The rest of the site is not affected.</p>');
+  const KIND = ['Luck', 'Bad call', 'Same tier'], CLS = ['bl', 'bb', 'bs'];
+  const sum = p => p[0] + p[1] + p[2], one = x => x.toFixed(1), whole = x => Math.round(x).toLocaleString('en-US');
+  const share = (p, i) => Math.round(100 * p[i] / sum(p)) + '%';
+  const key = i => `<i class="bk ${CLS[i]}"></i>${KIND[i]}`;
+  const bar = (p, max) => `<div class="bbar">${p.map((v, i) => v > 0 ? `<i class="${CLS[i]}" style="width:${(100 * v / max).toFixed(2)}%"></i>` : '').join('')}</div>`;
+  const L = B.league, T = B.test, [ty, tw] = B.through;
+  const over = i => L.pts[i] / sum(L.pts) > 0.6 && L.espn[i] / sum(L.espn) > 0.6;
+  const word = over(0) ? 'Mostly luck' : over(1) ? 'Mostly bad calls' : 'Some of each';
+  const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+  // one table for managers and for seasons: points a manager lost in an average week
+  const split = (rows, head, name) => {
+    const max = Math.max(...rows.map(r => sum(r[3]) / r[2]));
+    return `<table class="btab"><tr><th>${head}</th><th class="r">All</th>${KIND.map(k => `<th class="r">${k}</th>`).join('')}</tr>${rows.map(r => {
+      const p = r[3].map(v => v / r[2]);
+      return `<tr><td>${name(r)}${bar(p, max)}</td><td class="r num"><b>${one(sum(p))}</b></td>${p.map(v => `<td class="r num">${one(v)}</td>`).join('')}</tr>`; }).join('')}</table>`;
+  };
+  // a manager row is [id, weeks, seasons, trio]; put it in the season row's shape [name, weeks shown, weeks to divide by, trio]
+  const mgr = B.managers.map(([m, w, s, p]) => [m, s, w, p]).sort((a, b) => sum(b[3]) / b[2] - sum(a[3]) / a[2]);
+  const few = mgr.filter(r => r[1] < 5);
+  const say = (d, what) => d.length ? ` Beyond chance: ${list(d.map(([m, w]) => `${esc(m)} lost ${w} points`))} ${what} than the league.` : '';
+  const verdict = (T.differ.length ? say(T.differ, 'to bad calls') : 'No manager differs beyond chance in points lost to bad calls.')
+    + say(T.differ_espn, 'to bad calls on ESPN’s projection') + say(T.differ_all, 'on the bench in all');
+  const worst = B.worst.map(([y, w, m, sc, sw], n) => {
+    const p = [0, 0, 0];
+    sw.forEach(s => { p[s[5]] += s[4] - s[2]; });
+    return `<details class="bwk"${n ? '' : ' open'}><summary><b>${esc(full(m))}</b> <span class="sub">${y} · Week ${w}</span>
+      <span class="bpt num">${one(sum(p))}</span><span class="sub bln">${p.map((v, i) => v > 0 ? `${KIND[i]} ${one(v)}` : '').filter(Boolean).join(' · ')} · scored ${f1(sc)}</span></summary>
+      <table><tr><th>Spot</th><th>Started</th><th>Sat</th><th class="r">Lost</th><th>Kind</th></tr>${sw.map(([sl, a, pa, b, pb, k]) => `<tr><td>${sl}</td>
+      <td>${esc(a)} <span class="sub">${f1(pa)}</span></td><td>${esc(b)} <span class="sub">${f1(pb)}</span></td><td class="r num">${one(pb - pa)}</td><td class="bkd">${key(k)}</td></tr>`).join('')}</table></details>`;
+  }).join('');
+  const f = T.floor, avg = L.pts[1] / L.weeks;
+  return page('bench', hero(`Regular seasons ${B.first}–${ty} · through ${ty} Week ${tw}`, `${word}.`, 'points left on the bench.',
+      `${share(L.pts, 0)} of the points left on the bench came from starting the higher-ranked player, who then scored less. ${share(L.pts, 1)} came from a bad call: starting the lower-ranked one.${T.differ.length ? '' : ' No manager stands out in bad calls.'}`),
+    `${B.behind ? `<p class="note" style="margin-top:20px"><b>${B.behind[0]} is played through Week ${B.behind[1]}. These numbers stop at ${ty} Week ${tw}.</b></p>` : ''}
+    <div class="sec">The league, in points</div>
+    ${bar(L.pts, sum(L.pts)).replace('bbar', 'bbar big')}
+    <table>${['Started the higher-ranked player', 'Started the lower-ranked player', 'Both players in the same tier'].map((t, i) =>
+      `<tr><td><b>${key(i)}</b><div class="sub">${t}</div></td><td class="r num"><b>${whole(L.pts[i])}</b></td><td class="r num">${share(L.pts, i)}</td></tr>`).join('')}</table>
+    <div class="sec">Each manager, points a week</div>
+    <p class="note"><b>${verdict}</b> The order below is by points left, not by skill.</p>
+    ${split(mgr, 'Manager', r => `${esc(full(r[0]))}<div class="sub">${r[2]} weeks</div>`)}
+    <div class="sec">Each season, points a manager a week</div>
+    ${split(B.seasons, 'Season', r => `${r[0]}<div class="sub">${r[1]} weeks</div>`)}
+    <div class="sec">The ${B.worst.length} worst weeks</div>
+    <p class="note">Points left on the bench that week. Tap a week for each swap.</p>${worst}
+    <div class="sec">How we know</div>
+    <ul class="notes"><li>A swap counts when a benched player could fill the spot and scored more. Each benched player counts once a week. There were ${whole(L.spots)} such spots in ${whole(L.weeks)} lineups.</li>
+    <li>Some weeks have two equally good ways to pair the swaps, and we keep one. The other way moves the league shares by a point or two, and a manager’s bad calls by up to half a point a week. It does not change the answer.</li>
+    <li>Ruler 1 is the FantasyPros tier list at kickoff. Luck: the starter was in the higher tier. Bad call: he was in the lower tier. A player not on the list counts as last.</li>
+    <li>Ruler 2 is ESPN’s projection. It gives ${share(L.espn, 0)} luck, ${share(L.espn, 1)} bad calls and ${share(L.espn, 2)} even.</li>
+    <li>Only regular-season weeks count. ESPN has no full benches before 2019. ${esc(full(12))} is not in these numbers.${few.length ? ` ${list(few.map(r => esc(full(r[0]))))} played too few seasons to test.` : ''}</li>
+    <li>We tested each manager’s bad calls against chance, through ${T.through[0]} Week ${T.through[1]}. ${f == null ? 'We cannot say how large a gap the test would catch.'
+      : `In made-up leagues, the test caught ${f} extra points a week at least 9 times in 10. The league average is ${one(avg)}, so a smaller gap can hide.`}</li>
+    <li>We cannot tell who is good at this.${T.none_caught < 0.9 ? ` Even a manager with no bad calls at all stood out in only ${pct(T.none_caught)} of made-up leagues.` : ''} Luck also means only that the list agreed with the start, not that the list was right.</li>
+    <li>The best lineup would have added ${B.other_a_week.toFixed(1)} more points a week, by moving players between spots or filling an empty one. That is not in the split.</li></ul>
+    <p class="sub">Numbers made ${fmtDate(B.made)}. Figures are rounded, so they can miss a total by 0.1 or 1%.</p>`);
+}
+
+const VIEWS = {bench: vBench, managers: vManagers, manager: vManager, h2h: vH2H, records: vRecords, luck: vLuck, elo: vElo, cloud: vCloud, tds: vTds, live: vLive,
                facts: vFacts, data: vData, loyalty: vLoyalty};
 
 
@@ -1342,6 +1415,7 @@ function index() {
   const lgc = [['managers', 'Managers', 'All-time table, every finish, a page per manager'],
     ['h2h', 'Rivalries', 'Head-to-head among the 12 teams in the league now'],
     ['records', 'Records', 'Team, player, draft and waiver records'], ['luck', 'Luck', 'Regular-season luck and title luck, the 12 teams now'],
+    ['bench', 'Bench luck', 'Points left on the bench: luck or a bad call, 2019 on'],
     ['elo', 'Elo', "The bot's ratings, every week since 2011, the 12 teams now"],
     ['cloud', 'Scoring cloud', 'Every score and start, re-scored with 2026 rules'],
     ['tds', 'TD distance', 'Every RB, WR and TE touchdown this season, by yards out'],
@@ -1639,7 +1713,7 @@ function season(p) {
     <div class="meta" style="margin-top:8px">${nav}</div></div></header>
     <main class="wrap"><nav class="tabs">${tabs}</nav>${body}<footer class="foot">El Rancho league history · <a href="#">all seasons</a></footer></main>`;
 }
-const D_VER = "70226d5db1", PARTS = {"league":"951169dc62","cloud":"39981f1515","loyalty":"3d3e5c7de9","tds":"be9d3398eb","r2011":"bf1c814139","s2011":"848f7539ba","r2012":"9fdd00595e","s2012":"24323027b0","r2013":"a32866614a","s2013":"ade8020f6b","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"dc6a945461","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"23f127a019","r2018":"a75784d6f9","s2018":"89a429dc49","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
+const D_VER = "73eca48235", PARTS = {"league":"4619501816","cloud":"39981f1515","loyalty":"3d3e5c7de9","tds":"be9d3398eb","r2011":"bf1c814139","s2011":"848f7539ba","r2012":"9fdd00595e","s2012":"24323027b0","r2013":"a32866614a","s2013":"ade8020f6b","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"dc6a945461","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"23f127a019","r2018":"a75784d6f9","s2018":"89a429dc49","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
 // ---------- parts: the heavy data, fetched the first time a view needs it. View code is unchanged.
 const _got = {};                            // part name -> promise
 function __part(name, ver, json) {          // called by each history-data/*.js file
