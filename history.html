@@ -169,6 +169,13 @@ td.num,.hm td{white-space:nowrap}
 @media (max-width:560px){.g3{grid-template-columns:1fr}.xs{display:none}.lb{min-width:90px}
   .hm td{min-width:26px;padding:4px 3px;font-size:12px}
   .hm th{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;padding:4px 2px;font-size:11px}}
+/* Skill (Jerry iMessage 2026-12-30 14:06) */
+.skt{position:relative;height:20px;margin-top:4px;background:linear-gradient(var(--rule),var(--rule)) center/100% 1px no-repeat}
+.skt u{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted)}
+.skt i{position:absolute;top:7px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--faint)}
+.skt b{position:absolute;top:2px;width:4px;height:16px;margin-left:-2px;background:var(--ink)}
+.skt b.up{background:var(--blue)}.skt b.dn{background:var(--orange)}
+.sktab td:first-child{width:72%}.sksel{font-size:16px;min-height:44px;max-width:100%}
 /* Bench luck (Jerry iMessage 2026-12-29 14:19) */
 .bbar{display:flex;gap:2px;height:10px;margin-top:6px}.bbar.big{height:28px;margin:0 0 8px}
 .bbar i{display:block;min-width:2px}.bl{background:var(--blue)}.bb{background:var(--orange)}.bs{background:var(--faint)}
@@ -250,7 +257,7 @@ td.lg1{width:30px;padding-right:0}
 // Inlined by scripts/el_rancho_history_site.py ahead of the season code; uses its helpers
 // (D, S, MG, JERRY, esc, nm, full, f1, MINUS, go, params). Data: D.lg from el_rancho_league_pages.py.
 const LG = () => D.lg;
-const PAGES = [['', 'Seasons'], ['managers', 'Managers'], ['h2h', 'Rivalries'], ['records', 'Records'], ['luck', 'Luck'], ['bench', 'Bench luck'],
+const PAGES = [['', 'Seasons'], ['managers', 'Managers'], ['h2h', 'Rivalries'], ['records', 'Records'], ['luck', 'Luck'], ['bench', 'Bench luck'], ['skill', 'Skill'],
                ['elo', 'Elo'], ['cloud', 'Scoring cloud'], ['tds', 'TD distance'], ['loyalty', 'Team loyalty'], ['live', 'LIVEYEAR'], ['facts', 'Fun facts'], ['data', 'Data check']];
 function topnav(v) {
   return `<nav class="topnav"><div class="wrap">${PAGES.map(([k, t]) => `<a class="${(v || '') === k ? 'on' : ''}"
@@ -1060,7 +1067,8 @@ function vData() {
       <td class="r num">${cell(s.sum_exact || 0, s.team_weeks)}</td><td class="r num">${(s.slots || 0).toLocaleString()}</td>
       <td class="r num">${cell(s.named_espn || 0, s.slots)}</td><td class="r num">${cell(s.named_rebuilt || 0, s.slots)}</td>
       <td class="r num">${cell(s.named_likely || 0, s.slots)}</td><td class="r num">${s.no_points || ''}</td><td class="r num">${cell(s.open || 0, s.slots)}</td>
-      <td class="r num">${cell(s.confirmed || 0, skill)}</td><td class="r num">${s.mismatch || ''}</td></tr>`;
+      <td class="r num">${cell(s.confirmed || 0, skill)}</td><td class="r num">${s.mismatch || ''}</td>
+      <td class="r num">${s.bench_rows ? s.bench_rows.toLocaleString() : '—'}</td></tr>`;
   };
   const mm = V.mismatches.map(r => `<tr><td class="num">${r[0]} Wk ${r[1]}</td><td>${esc(nm(r[2]))}</td><td>${esc(r[3])} <span class="sub">${r[4]}</span></td>
     <td class="r num">${f1(r[5])}</td><td class="r num">${f1(r[6])}</td><td class="r num">${sg(r1(r[5] - r[6]))}</td></tr>`).join('');
@@ -1080,9 +1088,13 @@ function vData() {
       rebuild at 95%+; <b>likely</b> = 80–95% (2018), or in 2011–13 a name that fits the missing points but is not certain.
        The newest names of 2018 and 2011–13 come from one count of the whole league or season, tested on seasons where ESPN has the real lineups. <b>Nobody or 0</b> = ESPN shows
       nobody in the slot and no points are missing: nobody started there, or a player who scored 0. <b>Open</b> = a starter is missing: points are
-      unaccounted for, or ESPN kept no lineup.</p>
+      unaccounted for, or ESPN kept no lineup.
+      Those columns are about starters, because only starters make up a team's score. <b>Bench + IR</b> = players on ESPN's own benches and IR,
+      counted once per week. From 2019 on that is every team's full bench in every week, saved here with each player's points. Before 2019 ESPN
+      kept only the 2018 Week 16 benches, so any other bench on this site is rebuilt.</p>
     <div class="chart"><table><tr><th>Season</th><th class="r">Team-weeks</th><th class="r">Adds up</th><th class="r">Slots</th><th class="r">ESPN</th>
-      <th class="r">Rebuilt</th><th class="r">Likely</th><th class="r">Nobody or 0</th><th class="r">Open</th><th class="r">Re-scored exactly</th><th class="r">Differ</th></tr>
+      <th class="r">Rebuilt</th><th class="r">Likely</th><th class="r">Nobody or 0</th><th class="r">Open</th><th class="r">Re-scored exactly</th><th class="r">Differ</th>
+      <th class="r">Bench + IR</th></tr>
       ${ys.map(y => row(y, V.seasons[y])).join('')}${row('All', T)}</table></div>
     <p class="note">Where it falls short: 2011–2013 have starters ESPN lost (the team total survives, the player doesn't); 2018 has no weekly lineups before Week 16.
       ${ys.some(y => y > 2013 && y !== 2018 && V.seasons[y].open) ? '' : 'No other season has an open slot.'}
@@ -1237,28 +1249,89 @@ function vLoyalty(p) {
     <table><tr><th>Manager</th><th class="r">Weeks</th><th class="r">No NFL team</th><th class="xs">Who</th></tr>${gapRows}</table>`);
 }
 
-// ---------- Touchdown distance (Jerry iMessage 2026-10-23 01:12: "add the TD chart to the El Rancho history site")
-// The RB/WR/TE TD cube card from outputs/fantasy/td-distance-*/td_distance_card.py, inlined, plus its numbers as a table
-// so the rush/receive split never rests on colour alone. Public NFL play-by-play (nflverse), not league data.
+// ---------- Touchdown distance (Jerry iMessage 2026-10-23 01:12: "add the TD chart to the El Rancho history site";
+// 2026-12-30 14:03: a menu for all TDs, all El Rancho starters' TDs, and each manager's starters' TDs)
+// Drawn here with the geometry of td_distance_card.py. Each row of T.rows is one touchdown:
+// [position, yards, 1 = rushing, week, name, team, opponent, on a lateral, manager who started him or null].
+const TD_POS = ['RB', 'WR', 'TE'], TD_BANDS = [[1, 4, '1–4'], [5, 9, '5–9'], [10, 19, '10–19'], [20, 39, '20–39'], [40, 99, '40+']];
+function tdChart(rows, longest, aria) {
+  const small = SMALL(), WID = 5, GAP = 3, EZ = 10, SLAB = 0.7, span = 3 * WID + 2 * GAP, field = Math.max(84, longest + 1);
+  const W = small ? 560 : 900, FS = chartFS(W), left = FS * 2.6, S = (W - left - 14) / (0.866 * (field + EZ + span));
+  const stacks = TD_POS.map(p => {                  // a yard column fills across the strip, then up, in week order
+    const seen = {};
+    return rows.filter(t => t[0] === p).map(t => { const k = seen[t[1]] = (seen[t[1]] ?? -1) + 1; return [t[1] - 1, k % WID, Math.floor(k / WID), t]; });
+  });
+  // height above the end line that the posts or the tallest stack need
+  const up = Math.max(22, ...stacks.flatMap((s, i) => s.map(c => c[2] + 1 - (c[0] + EZ + i * (WID + GAP)) / 2))) * S + FS * 1.6;
+  const ox = left + 0.866 * S * field, oy = up + 0.5 * S * EZ, H = Math.ceil(oy + 0.5 * S * (field + span) + FS * 1.6);
+  const P = (a, b, h = 0) => [ox + 0.866 * S * (b - a), oy + 0.5 * S * (a + b) - S * h];
+  const pt = q => P(...q).map(v => v.toFixed(1)).join(' ');
+  const poly = (qs, fill, edge) => `<path d="M${qs.map(pt).join('L')}Z" fill="${fill}"${edge ? ` stroke="${edge}" stroke-width=".7"` : ''}/>`;
+  const line = (p, q, col, w) => `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${col}" stroke-width="${w}"/>`;
+  const text = (x, y, s, o = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${FS}" fill="var(--ink)" ${o}>${s}</text>`;
+  const pal = c => [mix(c, '#ffffff', 0.38), c, mix(c, '#000000', 0.32), mix(c, '#000000', 0.5)], RUSH = pal('#b54708'), REC = pal('#1c5cab');
+  let out = '';
+  TD_POS.forEach((p, i) => {
+    const b0 = i * (WID + GAP), b1 = b0 + WID, mid = b0 + WID / 2, l = P(-EZ, mid - 3.2, 9), r = P(-EZ, mid + 3.2, 9), post = '#d9a400';
+    out += line(P(-EZ, mid), P(-EZ, mid, 9), post, 2) + line(l, r, post, 2) + [l, r].map(e => line(e, [e[0], e[1] - 13 * S], post, 2)).join('')
+      + poly([[-EZ, b0], [field, b0], [field, b1], [-EZ, b1]], '#18301a') + poly([[-EZ, b0], [0, b0], [0, b1], [-EZ, b1]], '#122614')
+      + poly([[field, b0], [field, b1], [field, b1, -SLAB], [field, b0, -SLAB]], '#0d1c0e')
+      + poly([[-EZ, b1], [field, b1], [field, b1, -SLAB], [-EZ, b1, -SLAB]], '#0d1c0e');
+    for (let y = 0; y < field; y += 10) out += line(P(y, b0 + 0.3), P(y, b1 - 0.3), '#ebf0eb', 1);
+    for (const [a, c, h, t] of stacks[i].slice().sort((x, y) => x[0] + x[1] - y[0] - y[1] || x[2] - y[2])) {
+      const b = b0 + c, k = t[2] ? RUSH : REC;
+      out += `<g>${poly([[a, b, h + 1], [a + 1, b, h + 1], [a + 1, b + 1, h + 1], [a, b + 1, h + 1]], k[0], k[3])}${
+        poly([[a + 1, b, h], [a + 1, b + 1, h], [a + 1, b + 1, h + 1], [a + 1, b, h + 1]], k[1], k[3])}${
+        poly([[a, b + 1, h], [a + 1, b + 1, h], [a + 1, b + 1, h + 1], [a, b + 1, h + 1]], k[2], k[3])}<title>${
+        esc(t[4])}, ${t[1]} yards, Week ${t[3]} vs ${esc(t[6])}${t[8] != null ? ' · started by ' + esc(full(t[8])) : ''}</title></g>`;
+    }
+    const e = P(field, b1);
+    out += text(P(field, b0)[0] - 6, e[1] + FS * 0.35, p, 'font-weight="700" text-anchor="end"');
+  });
+  for (const y of [10, 20, 40, 60, 80]) {
+    const q = P(y, span, -SLAB), e = [q[0] + 9, q[1] + 11];
+    out += line(q, e, 'var(--faint)', 1) + text(e[0] + 3, e[1] + FS * 0.35, y === 10 ? '10 yds' : y);
+  }
+  const ones = stacks[0].filter(c => c[3][1] === 1).length;      // the goal-line stack is the headline shape: say what it is
+  if (ones) {
+    const q = P(1, 0, Math.ceil(ones / WID) + 1.5);
+    out += line([q[0] - 3, q[1]], [q[0] - 20, q[1]], 'var(--ink)', 1) + text(q[0] - 24, q[1] - 3, `${ones} RB touchdown${ones === 1 ? '' : 's'}`, 'font-weight="700" text-anchor="end"')
+      + text(q[0] - 24, q[1] + FS, 'from 1 yard out', 'text-anchor="end"');
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}" style="width:100%;height:auto;display:block">${out}</svg>`;
+}
 function vTds() {
   const T = LG().tds;
   if (!T) return page('tds', hero('Touchdown distance', 'No card yet', ''), '');
-  const bands = ['1–4', '5–9', '10–19', '20–39', '40+'];
-  const rows = ['RB', 'WR', 'TE'].map(p => {
-    const r = T.table[p];
-    return `<tr><td><b>${p}</b></td><td class="r">${r.n}</td>${r.buckets.map(b => `<td class="r">${b} <span class="sub">${Math.round(100 * b / r.n)}%</span></td>`).join('')}
-      <td class="r">${r.rush}</td><td class="r">${r.rec}</td></tr>`;
+  const ms = [...new Set(T.rows.map(t => t[8]).filter(m => m != null))].sort((a, b) => nm(a).localeCompare(nm(b)));
+  const want = params().m, who = want === 'starters' || ms.includes(+want) ? want : 'all';
+  const of = w => T.rows.filter(t => w === 'all' || (w === 'starters' ? t[8] != null : t[8] === +w));
+  const rows = of(who), tot = rows.length, started = of('starters').length;
+  const opt = (v, lab) => `<option value="${v}" ${String(v) === String(who) ? 'selected' : ''}>${esc(lab)} (${of(v).length})</option>`;
+  const whose = who === 'all' ? 'All NFL touchdowns' : who === 'starters' ? 'All El Rancho starters' : `${full(+who)}’s starters`;
+  const trow = TD_POS.map(p => {
+    const x = rows.filter(t => t[0] === p), rush = x.filter(t => t[2]).length;
+    return `<tr><td><b>${p}</b></td><td class="r">${x.length}</td>${TD_BANDS.map(([lo, hi]) => {
+      const n = x.filter(t => t[1] >= lo && t[1] <= hi).length;
+      return `<td class="r">${n}${x.length ? ` <span class="sub">${Math.round(100 * n / x.length)}%</span>` : ''}</td>`;
+    }).join('')}<td class="r">${rush}</td><td class="r">${x.length - rush}</td></tr>`;
   }).join('');
-  const lng = T.longest.map(x => `${esc(x.name)} (${x.team} vs ${x.opp}, Week ${x.week}${x.lateral ? ', on a lateral' : ''})`).join(' and ');
-  const tot = ['RB', 'WR', 'TE'].reduce((s, p) => s + T.table[p].n, 0);
+  const long = Math.max(...rows.map(t => t[1]));
+  const lng = rows.filter(t => t[1] === long).map(t => `${esc(t[4])} (${t[5]} vs ${t[6]}, Week ${t[3]}${t[7] ? ', on a lateral' : ''})`).join(' and ');
+  const lede = who === 'all' ? `Every running back, receiver and tight end touchdown in the first ${T.games} games of ${T.season}: ${tot} touchdowns, one cube each,`
+    : `The ${tot} running back, receiver and tight end touchdowns ${T.season} scored by ${who === 'starters' ? 'players in an El Rancho starting lineup' : `players ${esc(full(+who))} started`} that week, one cube each,`;
   return page('tds', hero(`${T.season} NFL · through Week ${T.through}`, 'Touchdown distance', 'RB, WR and TE.',
-      `Every running back, receiver and tight end touchdown in the first ${T.games} games of ${T.season}: ${tot} touchdowns, one cube each, stacked at its distance from the line of scrimmage. Orange is a rushing touchdown, blue a receiving one.`),
-    `<section class="section"><img src="${T.img}" style="width:100%;height:auto;display:block;border:1px solid var(--rule)"
-        alt="Isometric cube chart of ${tot} RB, WR and TE touchdowns by yards from the line of scrimmage, ${T.season} through Week ${T.through}; the numbers are in the table below.">
-      <h2 style="margin-top:22px">The numbers<span class="serif">by distance.</span></h2>
-      <table><tr><th>Pos</th><th class="r">TDs</th>${bands.map(b => `<th class="r">${b} yds</th>`).join('')}<th class="r">Rush</th><th class="r">Rec</th></tr>${rows}</table>
-      <p class="sub" style="margin-top:10px">Longest: ${T.longest[0] ? T.longest[0].yds : ''} yards, by ${lng}. Distance is yards from the line of scrimmage on the scoring play.
-      Source: nflverse play-by-play; counts match nflverse's weekly player stats. NFL-wide, not El Rancho rosters.</p></section>`);
+      `${lede.replace(` ${T.season} scored`, ' scored')} stacked at its distance from the line of scrimmage. Orange is a rushing touchdown, blue a receiving one.`),
+    `<section class="section"><div class="ctl"><select aria-label="Whose touchdowns" onchange="go({v:'tds', m:this.value})">${opt('all', 'All NFL touchdowns')}${
+        opt('starters', 'All El Rancho starters')}<optgroup label="One manager’s starters">${ms.map(m => opt(m, full(m))).join('')}</optgroup></select>
+        <span class="sub">pick whose touchdowns</span></div>
+      <div style="background:var(--paper);border:1px solid var(--rule);padding:8px">${tdChart(rows, Math.max(...T.rows.map(t => t[1])),
+        `Cube chart of ${tot} touchdowns by yards from the line of scrimmage, ${whose}, ${T.season} through Week ${T.through}; the numbers are in the table below.`)}</div>
+      <h2 style="margin-top:22px">The numbers<span class="serif">${esc(whose)}.</span></h2>
+      <table><tr><th>Pos</th><th class="r">TDs</th>${TD_BANDS.map(b => `<th class="r">${b[2]} yds</th>`).join('')}<th class="r">Rush</th><th class="r">Rec</th></tr>${trow}</table>
+      <p class="sub" style="margin-top:10px">Longest: ${long} yards, by ${lng}. Distance is yards from the line of scrimmage on the scoring play.
+      El Rancho starters scored ${started} of the NFL’s ${T.rows.length} (${Math.round(100 * started / T.rows.length)}%). A touchdown counts for the manager who had the player in their
+      starting lineup that week; a benched player’s does not. Quarterbacks’ own touchdown runs are not on this chart. Sources: nflverse play-by-play, and ESPN’s lineups.</p></section>`);
 }
 
 // ---------- Bench luck (Jerry iMessage 2026-12-29 14:19: the bench points, skill or luck)
@@ -1326,7 +1399,60 @@ function vBench() {
     <p class="sub">Numbers made ${fmtDate(B.made)}. Figures are rounded, so they can miss a total by 0.1 or 1%.</p>`);
 }
 
-const VIEWS = {bench: vBench, managers: vManagers, manager: vManager, h2h: vH2H, records: vRecords, luck: vLuck, elo: vElo, cloud: vCloud, tds: vTds, live: vLive,
+// ---------- Skill (Jerry iMessage 2026-12-30 14:06: the other skill checks: the draft, pickups and the rest)
+// One saved result, data/el-rancho-skill.json (scripts/el_rancho_skill.py). A row is
+// [manager, [[season, value]...], mean, luck or null, p or null, 'clear' | 'leaning' | '' | 'few'], each value against that season's league.
+const SKILL = {
+  pickups: ['Pickups', 'Waiver and free-agent adds', 'Points a week that ESPN’s projection expected an added player to give over a free replacement, in weeks he started.', 'What those players then scored above or below the projection.'],
+  draft: ['Draft', 'Picks against expert rankings', 'What the experts’ rankings at draft time said each pick was worth, less the usual worth of that draft spot, in points a week.', 'How the picks then did against that value.'],
+  lineups: ['Lineups', 'Starts against ESPN’s projection', 'Projected points a week given up by not starting the best projected lineup.', ''],
+  trades: ['Trades', 'Players in against players out', 'Projected points a week gained, player in against player out, in the weeks after a trade.', 'What those players then scored above or below the projection.'],
+  streaming: ['Kickers and defenses', 'Starts picked up off waivers', 'Projected points a week of a streamed kicker or defense over the league’s average starter.', 'What they then scored above or below the projection.'],
+  faab: ['Waiver bids', 'Dollars over the next-highest bid', 'Extra dollars a season paid above the next bid, on players that two or more teams wanted. Lower is better.', '']};
+function vSkill() {
+  const K = LG().skill;
+  if (!K || K.missing) return page('skill', hero('Skill', 'Not ready', ''),
+    '<p class="note" style="margin-top:20px">The skill numbers could not be read when this page was built. The rest of the site is not affected.</p>');
+  const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+  const real = s => s.p * K.skills.length < 0.05, low = s => s.k === 'faab';
+  const good = (s, r) => (r[2] > 0) !== low(s);
+  const who = (s, w) => s.rows.filter(r => r[5] === w).sort((a, b) => good(s, b) - good(s, a)).map(r => `${esc(nm(r[0]))} ${good(s, r) ? 'better' : 'worse'}`);
+  const cur = K.skills.find(s => s.k === params().k) || K.skills[0], C = SKILL[cur.k], d = cur.k === 'faab' ? 0 : cur.k === 'streaming' ? 2 : 1;
+  const val = x => x == null ? '' : (+x.toFixed(d) > 0 ? '+' : +x.toFixed(d) < 0 ? MINUS : '') + Math.abs(x).toFixed(d);
+  const rows = cur.rows.slice().sort((a, b) => low(cur) ? a[2] - b[2] : b[2] - a[2]);
+  const max = Math.max(...rows.flatMap(r => r[1].map(q => Math.abs(q[1])))) * 1.04, at = v => (50 + 50 * v / max).toFixed(2);
+  const word = r => ({clear: `Clearly ${good(cur, r) ? 'better' : 'worse'}`, leaning: `Leans ${good(cur, r) ? 'better' : 'worse'}`, few: 'Too few seasons', '': 'Can’t tell'})[r[5]];
+  const yes = K.skills.filter(real).map(s => SKILL[s.k][0].toLowerCase()), clear = K.skills.flatMap(s => s.rows.filter(r => r[5] === 'clear').map(r => [s, r]));
+  const best = clear.map(([s, r]) => `${esc(full(r[0]))} is clearly ${good(s, r) ? 'better' : 'worse'} than the league at ${SKILL[s.k][0].toLowerCase()}: ${r[1].filter(q => (q[1] > 0) !== low(s)).length} of ${r[1].length} seasons above average.`).join(' ');
+  const sum = K.skills.map(s => `<tr><td><a href="#v=skill&k=${s.k}"><b>${SKILL[s.k][0]}</b></a><div class="sub">${SKILL[s.k][1]}</div></td>
+    <td>${real(s) ? '<b>Yes</b>' : 'Not shown'}</td><td>${list(who(s, 'clear')) ? `<b>${list(who(s, 'clear'))}</b>` : ''}${
+      who(s, 'leaning').length ? `<div class="sub">Leaning: ${list(who(s, 'leaning'))}</div>` : who(s, 'clear').length ? '' : 'No one'}</td></tr>`).join('');
+  const luck = rows.some(r => r[3] != null);
+  const body = rows.map(r => `<tr><td><b>${esc(full(r[0]))}</b> <span class="sub">${word(r)}</span>
+    <div class="skt" role="img" aria-label="${esc(full(r[0]))}: ${r[1].map(q => `${q[0]} ${val(q[1])}`).join(', ')}"><u></u>${r[1].map(q => `<i style="left:${at(q[1])}%" title="${q[0]}: ${val(q[1])}"></i>`).join('')}<b class="${r[5] === 'clear' || r[5] === 'leaning' ? (good(cur, r) ? 'up' : 'dn') : ''}" style="left:${at(r[2])}%"></b></div></td>
+    <td class="r num"><b>${val(r[2])}</b></td>${luck ? `<td class="r num">${val(r[3])}</td>` : ''}</tr>`).join('');
+  const times = cur.sd[1] ? cur.sd[1] / cur.sd[0] : 0;
+  return page('skill', hero(`Regular seasons ${K.first}–${K.last}`, yes.length ? `${list(yes).replace(/^./, c => c.toUpperCase())}.` : 'Nothing shown.', yes.length ? 'where skill shows.' : 'no skill stands out.',
+      `${yes.length} of the ${K.skills.length} things a manager controls ${yes.length === 1 ? 'shows' : 'show'} real differences between managers. ${best}`),
+    `<div class="sec">Six skills, one test</div>
+    <table><tr><th>Skill</th><th>Managers differ?</th><th>Who stands out</th></tr>${sum}</table>
+    <div class="sec">Each manager</div>
+    <p><select class="sksel" aria-label="Skill" onchange="go({v:'skill', k:this.value})">${K.skills.map(s => `<option value="${s.k}" ${s === cur ? 'selected' : ''}>${SKILL[s.k][0]}</option>`).join('')}</select></p>
+    <p class="note"><b>${low(cur) ? 'Dollars' : 'Judgment'}:</b> ${C[2]}${luck ? ` <b>Luck:</b> ${C[3]}` : ''} Zero is the league average that season.</p>
+    <table class="sktab"><tr><th>${low(cur) ? 'Less overpaid first' : 'Best judgment first'}</th><th class="r">${low(cur) ? 'Dollars' : 'Judgment'}</th>${luck ? '<th class="r">Luck</th>' : ''}</tr>${body}</table>
+    <p class="sub">Small dots are single seasons. The bar is the average, colored when it stands out or leans.${times > 1.2 ? ` From season to season, luck here is ${times.toFixed(1)} times as big as judgment.` : ''}</p>
+    <div class="sec">How we know</div>
+    <ul class="notes"><li>We shuffled the managers’ seasons 100,000 times and asked how often chance alone gave anyone a gap this big. “Clearly” also allows for testing six skills. “Leans” means chance would do it less than 1 time in 10, which is not proof.</li>
+    <li>Over eight seasons, a manager needs an average gap of about ${val(cur.gap).replace('+', '')} ${low(cur) ? 'dollars' : 'points a week'} to stand out on this skill alone, and more once we allow for all six. A smaller edge can hide.</li>
+    <li>“Can’t tell” does not mean average. It means the seasons we have cannot separate the manager from chance.</li>
+    <li>Pickups count only for weeks the player started. Managers who make more moves tend to score better here, so part of this skill is effort. How well a manager’s draft turned out does not explain it.</li>
+    <li>The draft is scored against expert rankings, so a manager who saw something the experts missed gets credit under luck, not judgment.</li>
+    <li>No manager is better than the league overall beyond chance. These edges are small beside a season’s luck. Lineups are split another way on <a href="#v=bench">Bench luck</a>.</li>
+    <li>${esc(full(12))} is not in these numbers. Managers with fewer than five seasons are shown but not tested.</li></ul>
+    <p class="sub">Numbers made ${fmtDate(K.made)}.</p>`);
+}
+
+const VIEWS = {bench: vBench, skill: vSkill, managers: vManagers, manager: vManager, h2h: vH2H, records: vRecords, luck: vLuck, elo: vElo, cloud: vCloud, tds: vTds, live: vLive,
                facts: vFacts, data: vData, loyalty: vLoyalty};
 
 
@@ -1420,6 +1546,7 @@ function index() {
     ['h2h', 'Rivalries', 'Head-to-head among the 12 teams in the league now'],
     ['records', 'Records', 'Team, player, draft and waiver records'], ['luck', 'Luck', 'Regular-season luck and title luck, the 12 teams now'],
     ['bench', 'Bench luck', 'Points left on the bench: luck or a bad call, 2019 on'],
+    ['skill', 'Skill', 'Draft, pickups, trades and more: judgment or luck, 2019 on'],
     ['elo', 'Elo', "The bot's ratings, every week since 2011, the 12 teams now"],
     ['cloud', 'Scoring cloud', 'Every score and start, re-scored with 2026 rules'],
     ['tds', 'TD distance', 'Every RB, WR and TE touchdown this season, by yards out'],
@@ -1595,16 +1722,21 @@ function trades(s) {
 
 function scoring(s, p) {
   // team-week starter points + catches; player season totals
-  const tw = {}, pl = {};
+  const tw = {}, pl = {}, bench = s.y >= 2019;   // ESPN keeps full benches from 2019 on
   for (const [w, byM] of Object.entries(s.rost)) {
     const g = s.games.filter(g => g[0] == w);
     if (!g.length) continue;
     for (const [m, rows] of Object.entries(byM)) {
+      const played = g.some(x => x[1] == m || x[3] == m);
       for (const r of rows) {
-        const [name, pos, st, , pts, , rc] = r;
-        if (st !== 'starter') continue;
-        const k = name + '|' + pos;
-        pl[k] = pl[k] || {name, pos, mgr: {}, pts: 0, rec: 0, g: 0};
+        const [name, pos, st, , pts, , rc] = r, k = name + '|' + pos;
+        if (st !== 'starter' && !(bench && st === 'bench')) continue;
+        pl[k] = pl[k] || {name, pos, mgr: {}, pts: 0, rec: 0, g: 0, bp: 0, bg: 0};
+        if (st === 'bench') {
+          pl[k].bp += pts || 0; pl[k].bg += 1;
+          if (played) { tw[m] = tw[m] || {pts: 0, rec: 0}; tw[m].bench = (tw[m].bench || 0) + (pts || 0); }
+          continue;
+        }
         pl[k].pts += pts || 0; pl[k].rec += rc || 0; pl[k].g += 1; pl[k].mgr[m] = 1;
         tw[m] = tw[m] || {pts: 0, rec: 0};
         tw[m].rec += rc || 0;
@@ -1617,16 +1749,18 @@ function scoring(s, p) {
   const rate = s.rate;
   const trow = Object.entries(tw).sort((a, b) => b[1].pts - a[1].pts).map(([m, t]) =>
     `<tr class="${m == JERRY ? 'me' : ''}"><td>${esc(full(+m))}</td><td class="r num">${f1(t.pts)}</td>
-     <td class="r num">${f1(t.rec)}</td><td class="r num">${rate < 1 ? f1(t.pts + (1 - rate) * t.rec) : f1(t.pts)}</td></tr>`).join('');
-  const prow = Object.values(pl).sort((a, b) => b.pts - a.pts).slice(0, 60).map(x =>
+     <td class="r num">${f1(t.rec)}</td><td class="r num">${rate < 1 ? f1(t.pts + (1 - rate) * t.rec) : f1(t.pts)}</td>${bench ? `<td class="r num">${f1(t.bench || 0)}</td>` : ''}</tr>`).join('');
+  const prow = Object.values(pl).filter(x => x.g).sort((a, b) => b.pts - a.pts).slice(0, 60).map(x =>
     `<tr><td>${esc(x.name)} <span class="sub">${esc(x.pos)}</span></td><td class="sub">${Object.keys(x.mgr).map(m => esc(nm(+m))).join(', ')}</td>
-     <td class="r num">${x.g}</td><td class="r num">${f1(x.pts)}</td><td class="r num">${['QB', 'K', 'D/ST'].includes(x.pos) ? '' : f1(x.rec)}</td></tr>`).join('');
+     <td class="r num">${x.g}</td><td class="r num">${f1(x.pts)}</td><td class="r num">${['QB', 'K', 'D/ST'].includes(x.pos) ? '' : f1(x.rec)}</td>${bench ? `<td class="r num">${x.bg ? f1(x.bp) : ''}</td>` : ''}</tr>`).join('');
   return `<p class="note">${esc(s.fmt)} scoring this season. Catches come from NFL play-by-play stats (nflverse) for every season,
-    so "full-PPR" shows what each team would have scored with 1 point per catch. Totals include every game played, playoffs too.</p>
+    so "full-PPR" shows what each team would have scored with 1 point per catch. Totals include every game played, playoffs too.
+    Points, catches and full-PPR count starters only. ${bench ? 'Bench points are what players scored while on the bench; they never counted. Players on IR are left out.'
+      : `There is no bench column: ESPN kept no full benches before 2019${s.y < 2018 ? ', and the benches in Weekly rosters for this season are rebuilt, with gaps' : ''}.`}</p>
     <div class="sec">Teams</div><table><tr><th>Manager</th><th class="r">Points</th><th class="r">Starters' catches</th>
-    <th class="r">Full-PPR</th></tr>${trow}</table>
+    <th class="r">Full-PPR</th>${bench ? '<th class="r">Bench points</th>' : ''}</tr>${trow}</table>
     <div class="sec">Top 60 starters (points while in a lineup)</div><table><tr><th>Player</th><th>Started for</th>
-    <th class="r">Starts</th><th class="r">Pts</th><th class="r">Rec</th></tr>${prow}</table>`;
+    <th class="r">Starts</th><th class="r">Pts</th><th class="r">Rec</th>${bench ? '<th class="r">Bench pts</th>' : ''}</tr>${prow}</table>`;
 }
 
 function rules(s) {
@@ -1717,7 +1851,7 @@ function season(p) {
     <div class="meta" style="margin-top:8px">${nav}</div></div></header>
     <main class="wrap"><nav class="tabs">${tabs}</nav>${body}<footer class="foot">El Rancho league history · <a href="#">all seasons</a></footer></main>`;
 }
-const D_VER = "97b0c797ca", PARTS = {"league":"78a988a331","cloud":"50c2b687b8","loyalty":"3d3e5c7de9","tds":"be9d3398eb","r2011":"2bf954b4d5","s2011":"76f88d6c58","r2012":"7ed1d7b8d1","s2012":"91149db9bd","r2013":"4955767213","s2013":"b0006248f9","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"dc6a945461","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"23f127a019","r2018":"8d3a77a594","s2018":"4e7b429a9b","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
+const D_VER = "d895d438e4", PARTS = {"league":"b4a2ed2cab","cloud":"50c2b687b8","loyalty":"3d3e5c7de9","tds":"601fd8914d","r2011":"2bf954b4d5","s2011":"76f88d6c58","r2012":"7ed1d7b8d1","s2012":"91149db9bd","r2013":"4955767213","s2013":"b0006248f9","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"dc6a945461","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"23f127a019","r2018":"8d3a77a594","s2018":"4e7b429a9b","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
 // ---------- parts: the heavy data, fetched the first time a view needs it. View code is unchanged.
 const _got = {};                            // part name -> promise
 function __part(name, ver, json) {          // called by each history-data/*.js file
