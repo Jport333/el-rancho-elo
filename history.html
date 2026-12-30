@@ -1038,8 +1038,8 @@ function vCloud(p) {
         NFL's own scoring swings (more passing now, more teams in El Rancho since 2019).`}${dst}
       ${pos === 'team' ? 'Team scores keep D/ST as scored where it can’t be re-scored (before 2018).' : ''}
       Left out: playoff and consolation weeks, 2018 “likely” names and open slots (only names at 95%+ are dots), and team-weeks with a starter
-      still missing.${pos === 'team' ? '' : ` The 2018 column (dashed median) holds only the rebuilt starters, and a player who scored 0 can never be
-      rebuilt from a total, so it leans high: don't read 2018's median against the other years.`}</p>
+      still missing.${pos === 'team' ? '' : ` The 2018 column (dashed median) holds only the rebuilt starters, and a player who scored 0 is seldom
+      named, so it leans high: don't read 2018's median against the other years.`}</p>
     ${live.length ? `<div class="sec">${esc(full(hl))} in ${LIVE_Y()}: where each ${pos === 'team' ? 'week' : 'start'} ranks all-time</div>
       <table><tr><th>Week</th>${pos === 'team' ? '' : '<th>Player</th>'}<th class="r">${mode === 'rel' ? 'Vs avg' : 'Points'}</th><th class="r">Percentile</th>
       <th class="r">Rank of ${sorted.length.toLocaleString()}</th></tr>${liveRows}</table>` : ''}
@@ -1059,7 +1059,7 @@ function vData() {
     return `<tr${y === 'All' ? ' style="font-weight:700"' : ''}><td>${y === 'All' ? 'All' : `<a href="#y=${y}">${y}</a>`}</td><td class="r num">${(s.team_weeks || 0).toLocaleString()}</td>
       <td class="r num">${cell(s.sum_exact || 0, s.team_weeks)}</td><td class="r num">${(s.slots || 0).toLocaleString()}</td>
       <td class="r num">${cell(s.named_espn || 0, s.slots)}</td><td class="r num">${cell(s.named_rebuilt || 0, s.slots)}</td>
-      <td class="r num">${cell(s.named_likely || 0, s.slots)}</td><td class="r num">${s.empty || ''}</td><td class="r num">${cell(s.open || 0, s.slots)}</td>
+      <td class="r num">${cell(s.named_likely || 0, s.slots)}</td><td class="r num">${s.no_points || ''}</td><td class="r num">${cell(s.open || 0, s.slots)}</td>
       <td class="r num">${cell(s.confirmed || 0, skill)}</td><td class="r num">${s.mismatch || ''}</td></tr>`;
   };
   const mm = V.mismatches.map(r => `<tr><td class="num">${r[0]} Wk ${r[1]}</td><td>${esc(nm(r[2]))}</td><td>${esc(r[3])} <span class="sub">${r[4]}</span></td>
@@ -1072,17 +1072,20 @@ function vData() {
       <div class="stat"><b>${pct1((T.named_espn + T.named_rebuilt) / T.slots)}</b><span>starter slots named (ESPN or rebuilt 95%+)</span></div>
       <div class="stat"><b>${pct1(T.confirmed / (T.confirmed + T.mismatch + (T.no_stats || 0)))}</b><span>ESPN starters re-scored exactly from NFL stats</span></div>
       <div class="stat"><b>${pct1(T.sum_exact / T.team_weeks)}</b><span>team-weeks where the starters add up to the score</span></div>
-      <div class="stat"><b>${(T.open || 0).toLocaleString()}</b><span>slots still open (${pct1((T.open || 0) / T.slots)}, mostly 2018)</span></div></div>
+      <div class="stat"><b>${(T.open || 0).toLocaleString()}</b><span>slots where a starter is still missing (${pct1((T.open || 0) / T.slots)}; ${((V.seasons[2018] || {}).open || 0).toLocaleString()} of them in 2018)</span></div></div>
     <div class="sec">By season</div>
     <p class="note">Two independent checks. <b>Adds up</b>: the named starters' points equal the team's final score (ESPN's own box-score total where it survives).
       <b>Re-scored</b>: every ESPN QB/RB/WR/TE/K starter is scored again from his NFL game stats with that season's rules; an exact match confirms both
       the player and the points (D/ST is covered by the sum check). <b>Rebuilt</b> = filled from the workbook, the points gap or the 2018 exact-total
-      rebuild at 95%+; <b>likely</b> = 80–95% (2018), or in 2011–13 a gap under 5 points or two lost players fitting where only one had started for that team. <b>Empty</b> = slots the manager really left empty (ESPN shows
-      nobody and the total leaves 0 points).</p>
+      rebuild at 95%+; <b>likely</b> = 80–95% (2018), or in 2011–13 a name that fits the missing points but is not certain.
+       The newest names of 2018 and 2011–13 come from one count of the whole league or season, tested on seasons where ESPN has the real lineups. <b>Nobody or 0</b> = ESPN shows
+      nobody in the slot and no points are missing: nobody started there, or a player who scored 0. <b>Open</b> = a starter is missing: points are
+      unaccounted for, or ESPN kept no lineup.</p>
     <div class="chart"><table><tr><th>Season</th><th class="r">Team-weeks</th><th class="r">Adds up</th><th class="r">Slots</th><th class="r">ESPN</th>
-      <th class="r">Rebuilt</th><th class="r">Likely</th><th class="r">Empty</th><th class="r">Open</th><th class="r">Re-scored exactly</th><th class="r">Differ</th></tr>
+      <th class="r">Rebuilt</th><th class="r">Likely</th><th class="r">Nobody or 0</th><th class="r">Open</th><th class="r">Re-scored exactly</th><th class="r">Differ</th></tr>
       ${ys.map(y => row(y, V.seasons[y])).join('')}${row('All', T)}</table></div>
-    <p class="note">Where it falls short: 2011–2013 have starters ESPN lost (the team total survives, the player doesn't); 2018 has no weekly lineups at all.
+    <p class="note">Where it falls short: 2011–2013 have starters ESPN lost (the team total survives, the player doesn't); 2018 has no weekly lineups before Week 16.
+      ${ys.some(y => y > 2013 && y !== 2018 && V.seasons[y].open) ? '' : 'No other season has an open slot.'}
       In every other season, ${(() => { const o = ys.filter(y => y > 2013 && y !== 2018), n = o.reduce((s, y) => s + V.seasons[y].team_weeks, 0),
       e = o.reduce((s, y) => s + (V.seasons[y].sum_exact || 0), 0); return `${e.toLocaleString()} of ${n.toLocaleString()} team-weeks add up to the hundredth;
       the ${n - e} that don't are a late ESPN stat correction or a commissioner adjustment (below)`; })()}.</p>
@@ -1343,7 +1346,8 @@ const sg = x => x > 0 ? '+' + f1(x) : x < 0 ? MINUS + f1(-x) : '0';
 const TYPE = {regular: '', playoff_qf: 'Quarterfinal', playoff_sf: 'Semifinal', championship: 'Championship',
               third_place: '3rd place', consolation: 'Consolation'};
 const BADGE = {inferred: ['rb', 'rebuilt'], workbook: ['wb', 'workbook'], solved: ['sv', 'solved'],
-               solved_lost: ['sv', 'solved'], solved_outside: ['sv', 'solved'], solved_sum: ['sv', 'solved'], likely_sum: ['lk', 'likely'], likely_outside: ['lk', 'likely'], likely_lost: ['lk', 'likely'], espn: null};
+               solved_lost: ['sv', 'solved'], solved_outside: ['sv', 'solved'], solved_sum: ['sv', 'solved'], likely_sum: ['lk', 'likely'], likely_outside: ['lk', 'likely'], likely_lost: ['lk', 'likely'],
+               solved_league: ['sv', 'solved'], solved_season: ['sv', 'solved'], likely_league: ['lk', 'likely'], likely_season: ['lk', 'likely'], espn: null};
 
 function params() {
   // every hash key passes through (the cloud's mode/lay buttons did nothing while this listed keys by hand)
@@ -1543,7 +1547,7 @@ function rosters(s, p) {
     <span class="badge rb">rebuilt</span> bench inferred from the draft, starts and final roster ·
     <span class="badge wb">workbook</span> D/ST or K from the league workbook ·
     <span class="badge sv">solved</span> a starter ESPN lost, pinned down by the points (? = medium confidence; 2018: about 96% right in a blind test) ·
-    <span class="badge lk">likely</span> 2018: in 80–95% of the lineups that add up (about 85–90% right in the same test) ·
+    <span class="badge lk">likely</span> 2018: fits, but not certain (about 85% right in the same test) ·
     <span class="sub">*</span> points calculated from NFL stats with that season's rules · hover a badge for the reason</div>`;
   return `<div class="ctl"><select onchange="go({...params(), w: this.value})">${wopt}</select>
     <select onchange="go({...params(), m: this.value})">${mopt}</select>
@@ -1713,7 +1717,7 @@ function season(p) {
     <div class="meta" style="margin-top:8px">${nav}</div></div></header>
     <main class="wrap"><nav class="tabs">${tabs}</nav>${body}<footer class="foot">El Rancho league history · <a href="#">all seasons</a></footer></main>`;
 }
-const D_VER = "73eca48235", PARTS = {"league":"4619501816","cloud":"39981f1515","loyalty":"3d3e5c7de9","tds":"be9d3398eb","r2011":"bf1c814139","s2011":"848f7539ba","r2012":"9fdd00595e","s2012":"24323027b0","r2013":"a32866614a","s2013":"ade8020f6b","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"dc6a945461","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"23f127a019","r2018":"a75784d6f9","s2018":"89a429dc49","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
+const D_VER = "97b0c797ca", PARTS = {"league":"78a988a331","cloud":"50c2b687b8","loyalty":"3d3e5c7de9","tds":"be9d3398eb","r2011":"2bf954b4d5","s2011":"76f88d6c58","r2012":"7ed1d7b8d1","s2012":"91149db9bd","r2013":"4955767213","s2013":"b0006248f9","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"dc6a945461","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"23f127a019","r2018":"8d3a77a594","s2018":"4e7b429a9b","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
 // ---------- parts: the heavy data, fetched the first time a view needs it. View code is unchanged.
 const _got = {};                            // part name -> promise
 function __part(name, ver, json) {          // called by each history-data/*.js file
