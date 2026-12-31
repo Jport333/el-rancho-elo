@@ -1,0 +1,983 @@
+{
+ "net": {
+  "offline": false,
+  "latency": 562.5,
+  "downloadThroughput": 180000,
+  "uploadThroughput": 84375
+ },
+ "date": "2026-12-23T23:04:22.226Z",
+ "res": [
+  {
+   "size": "phone",
+   "name": "index.html",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "index.html": 3006,
+    "chart.umd.min.js": 60212
+   },
+   "bytes": 63218,
+   "reqs": 2,
+   "img": 0,
+   "fcp": 1840,
+   "lcp": 1840,
+   "ready": 1837.5,
+   "respond": 2793.4000000003725,
+   "block": 405,
+   "cls": 0,
+   "heap": 3059664,
+   "rss": 33056768,
+   "fcpRange": [
+    1820,
+    1848
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "index.html",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "index.html": 3003,
+    "chart-line-4.4.1.min.js": 56803
+   },
+   "bytes": 59806,
+   "reqs": 2,
+   "img": 0,
+   "fcp": 636,
+   "lcp": 636,
+   "ready": 1779.1000000000931,
+   "respond": 2725.600000000093,
+   "block": 417,
+   "cls": 0,
+   "heap": 2919660,
+   "rss": 32729088,
+   "fcpRange": [
+    628,
+    648
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "luck-history.html",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "luck-history.html": 4863,
+    "chart.umd.min.js": 60212
+   },
+   "bytes": 65075,
+   "reqs": 2,
+   "img": 0,
+   "fcp": 1884,
+   "lcp": 1884,
+   "ready": 1880.2000000001863,
+   "respond": 2791.600000000093,
+   "block": 474,
+   "cls": 0,
+   "heap": 3139992,
+   "rss": 34131968,
+   "fcpRange": [
+    1864,
+    1916
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "luck-history.html",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "luck-history.html": 4855,
+    "chart-line-4.4.1.min.js": 56826
+   },
+   "bytes": 61681,
+   "reqs": 2,
+   "img": 0,
+   "fcp": 656,
+   "lcp": 656,
+   "ready": 1869.2000000001863,
+   "respond": 2777.600000000093,
+   "block": 412,
+   "cls": 0,
+   "heap": 3010560,
+   "rss": 33714176,
+   "fcpRange": [
+    640,
+    700
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 20,
+   "fcp": 6672,
+   "lcp": 6672,
+   "ready": 6675.100000000093,
+   "respond": 6675.100000000093,
+   "block": 295,
+   "cls": 0.001354192943520171,
+   "heap": 18944452,
+   "rss": 88897536,
+   "fcpRange": [
+    6528,
+    6684
+   ],
+   "taps": {
+    "Managers": {
+     "ms": 64.09999999962747,
+     "bytes": 0
+    },
+    "season 2015": {
+     "ms": 33.3000000002794,
+     "bytes": 0
+    },
+    "2015 rosters": {
+     "ms": 73,
+     "bytes": 0
+    },
+    "Scoring cloud": {
+     "ms": 130.5,
+     "bytes": 0
+    },
+    "TD distance": {
+     "ms": 36.6999999997206,
+     "bytes": 0
+    },
+    "Managers again": {
+     "ms": 36,
+     "bytes": 0
+    }
+   }
+  },
+  {
+   "size": "phone",
+   "name": "history.html",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 134189,
+   "reqs": 4,
+   "img": 20,
+   "fcp": 1056,
+   "lcp": 1056,
+   "ready": 1053.1999999997206,
+   "respond": 1053.1999999997206,
+   "block": 28,
+   "cls": 0.001354192943520171,
+   "heap": 1493816,
+   "rss": 24090624,
+   "fcpRange": [
+    1052,
+    1064
+   ],
+   "taps": {
+    "Managers": {
+     "ms": 929.5,
+     "bytes": 52487
+    },
+    "season 2015": {
+     "ms": 660,
+     "bytes": 9805
+    },
+    "2015 rosters": {
+     "ms": 862.7000000001863,
+     "bytes": 36815
+    },
+    "Scoring cloud": {
+     "ms": 1586.2999999998137,
+     "bytes": 157479
+    },
+    "TD distance": {
+     "ms": 1415,
+     "bytes": 144116
+    },
+    "Managers again": {
+     "ms": 39.200000000186265,
+     "bytes": 0
+    }
+   }
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at Managers",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 0,
+   "fcp": 6532,
+   "lcp": 6532,
+   "ready": 6649,
+   "respond": 6649,
+   "block": 284,
+   "cls": 0.012414057309871489,
+   "heap": 19023368,
+   "rss": 86837248,
+   "fcpRange": [
+    6504,
+    6656
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at Managers",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "league.js": 52487,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948
+   },
+   "bytes": 186676,
+   "reqs": 5,
+   "img": 0,
+   "fcp": 972,
+   "lcp": 1976,
+   "ready": 1964.0999999996275,
+   "respond": 1964.0999999996275,
+   "block": 19,
+   "cls": 0.012414057309871489,
+   "heap": 2058756,
+   "rss": 23160832,
+   "fcpRange": [
+    968,
+    1160
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at season 2015",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 6,
+   "fcp": 6644,
+   "lcp": 6644,
+   "ready": 6638.299999999814,
+   "respond": 6638.299999999814,
+   "block": 269,
+   "cls": 0.0010540647633189811,
+   "heap": 18920232,
+   "rss": 87109632,
+   "fcpRange": [
+    6636,
+    6648
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at season 2015",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "s2015.js": 9832,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948
+   },
+   "bytes": 144021,
+   "reqs": 5,
+   "img": 6,
+   "fcp": 976,
+   "lcp": 1680,
+   "ready": 1676.6000000000931,
+   "respond": 1676.6000000000931,
+   "block": 14,
+   "cls": 0.0010540647633189811,
+   "heap": 1593516,
+   "rss": 22304768,
+   "fcpRange": [
+    972,
+    1160
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at 2015 rosters",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 0,
+   "fcp": 6668,
+   "lcp": 6668,
+   "ready": 6674.5,
+   "respond": 6674.5,
+   "block": 313,
+   "cls": 0.11460503108515774,
+   "heap": 18933100,
+   "rss": 88594432,
+   "fcpRange": [
+    6532,
+    6692
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at 2015 rosters",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "s2015.js": 9832,
+    "r2015.js": 36792,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20971
+   },
+   "bytes": 180836,
+   "reqs": 6,
+   "img": 0,
+   "fcp": 980,
+   "lcp": 1956,
+   "ready": 1952.4000000003725,
+   "respond": 1952.4000000003725,
+   "block": 42,
+   "cls": 0.11460503108515774,
+   "heap": 2268820,
+   "rss": 25524224,
+   "fcpRange": [
+    972,
+    980
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at Scoring cloud",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 0,
+   "fcp": 6744,
+   "lcp": 6744,
+   "ready": 6742.0999999996275,
+   "respond": 6742.0999999996275,
+   "block": 365,
+   "cls": 0.0009913441862317639,
+   "heap": 19347412,
+   "rss": 93417472,
+   "fcpRange": [
+    6608,
+    6960
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at Scoring cloud",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "league.js": 52487,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "cloud.js": 157456,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20971
+   },
+   "bytes": 344155,
+   "reqs": 6,
+   "img": 0,
+   "fcp": 976,
+   "lcp": 3140,
+   "ready": 3132.600000000093,
+   "respond": 3132.600000000093,
+   "block": 79,
+   "cls": 0.0001776387288280552,
+   "heap": 4067256,
+   "rss": 31617024,
+   "fcpRange": [
+    968,
+    1160
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at TD distance",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "2dnfftkOz9bAAAAAElFTkSuQmCC": 0,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 5,
+   "img": 0,
+   "fcp": 6620,
+   "lcp": 6620,
+   "ready": 6626.600000000093,
+   "respond": 6626.600000000093,
+   "block": 260,
+   "cls": 0.0007728141288949495,
+   "heap": 18859044,
+   "rss": 85053440,
+   "fcpRange": [
+    6500,
+    6660
+   ]
+  },
+  {
+   "size": "phone",
+   "name": "history.html, opened at TD distance",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "league.js": 52487,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "tds.js": 144093,
+    "2dnfftkOz9bAAAAAElFTkSuQmCC": 0,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20971
+   },
+   "bytes": 330792,
+   "reqs": 7,
+   "img": 0,
+   "fcp": 976,
+   "lcp": 2960,
+   "ready": 2943.4000000003725,
+   "respond": 2943.4000000003725,
+   "block": 0,
+   "cls": 0.0001781462680532782,
+   "heap": 2094848,
+   "rss": 20738048,
+   "fcpRange": [
+    972,
+    984
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "index.html",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "index.html": 3006,
+    "chart.umd.min.js": 60212
+   },
+   "bytes": 63218,
+   "reqs": 2,
+   "img": 0,
+   "fcp": 1572,
+   "lcp": 1572,
+   "ready": 1561.8999999999069,
+   "respond": 1561.8999999999069,
+   "block": 2,
+   "cls": 0,
+   "heap": 3092932,
+   "rss": 26083328,
+   "fcpRange": [
+    1568,
+    1572
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "index.html",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "index.html": 3003,
+    "chart-line-4.4.1.min.js": 56826
+   },
+   "bytes": 59829,
+   "reqs": 2,
+   "img": 0,
+   "fcp": 604,
+   "lcp": 604,
+   "ready": 1525,
+   "respond": 1525,
+   "block": 0,
+   "cls": 0,
+   "heap": 2953124,
+   "rss": 26064896,
+   "fcpRange": [
+    604,
+    628
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "luck-history.html",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "luck-history.html": 4863,
+    "chart.umd.min.js": 60212
+   },
+   "bytes": 65075,
+   "reqs": 2,
+   "img": 0,
+   "fcp": 1584,
+   "lcp": 1584,
+   "ready": 1574.5,
+   "respond": 1574.5,
+   "block": 5,
+   "cls": 0,
+   "heap": 3185928,
+   "rss": 27551744,
+   "fcpRange": [
+    1584,
+    1588
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "luck-history.html",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "luck-history.html": 4855,
+    "chart-line-4.4.1.min.js": 56826
+   },
+   "bytes": 61681,
+   "reqs": 2,
+   "img": 0,
+   "fcp": 604,
+   "lcp": 604,
+   "ready": 1544,
+   "respond": 1544,
+   "block": 0,
+   "cls": 0,
+   "heap": 3042672,
+   "rss": 27004928,
+   "fcpRange": [
+    600,
+    628
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 38,
+   "fcp": 6408,
+   "lcp": 6408,
+   "ready": 6393.299999999814,
+   "respond": 6393.299999999814,
+   "block": 0,
+   "cls": 0.0017309929850539193,
+   "heap": 18889012,
+   "rss": 89466880,
+   "fcpRange": [
+    6400,
+    6596
+   ],
+   "taps": {
+    "Managers": {
+     "ms": 19.200000000186265,
+     "bytes": 0
+    },
+    "season 2015": {
+     "ms": 7.2999999998137355,
+     "bytes": 0
+    },
+    "2015 rosters": {
+     "ms": 14.800000000279397,
+     "bytes": 0
+    },
+    "Scoring cloud": {
+     "ms": 27.600000000093132,
+     "bytes": 0
+    },
+    "TD distance": {
+     "ms": 8,
+     "bytes": 0
+    },
+    "Managers again": {
+     "ms": 8.199999999720603,
+     "bytes": 0
+    }
+   }
+  },
+  {
+   "size": "desktop",
+   "name": "history.html",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 134189,
+   "reqs": 4,
+   "img": 38,
+   "fcp": 988,
+   "lcp": 988,
+   "ready": 975.8999999999069,
+   "respond": 975.8999999999069,
+   "block": 0,
+   "cls": 0.0017309929850539193,
+   "heap": 1443448,
+   "rss": 25038848,
+   "fcpRange": [
+    984,
+    992
+   ],
+   "taps": {
+    "Managers": {
+     "ms": 876.6000000000931,
+     "bytes": 52487
+    },
+    "season 2015": {
+     "ms": 627.3000000002794,
+     "bytes": 9805
+    },
+    "2015 rosters": {
+     "ms": 790.6000000000931,
+     "bytes": 36815
+    },
+    "Scoring cloud": {
+     "ms": 1469.7999999998137,
+     "bytes": 157479
+    },
+    "TD distance": {
+     "ms": 1381.5,
+     "bytes": 144116
+    },
+    "Managers again": {
+     "ms": 9,
+     "bytes": 0
+    }
+   }
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at Managers",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 0,
+   "fcp": 6392,
+   "lcp": 6392,
+   "ready": 6380.200000000186,
+   "respond": 6380.200000000186,
+   "block": 0,
+   "cls": 0.006834708525206047,
+   "heap": 18967956,
+   "rss": 86917120,
+   "fcpRange": [
+    6360,
+    6396
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at Managers",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "league.js": 52487,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948
+   },
+   "bytes": 186676,
+   "reqs": 5,
+   "img": 0,
+   "fcp": 956,
+   "lcp": 1900,
+   "ready": 1890.3999999999069,
+   "respond": 1890.3999999999069,
+   "block": 0,
+   "cls": 0.006834708525206047,
+   "heap": 2008416,
+   "rss": 23158784,
+   "fcpRange": [
+    948,
+    972
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at season 2015",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 6,
+   "fcp": 6396,
+   "lcp": 6396,
+   "ready": 6379.5,
+   "respond": 6379.5,
+   "block": 0,
+   "cls": 0.0023131092452714813,
+   "heap": 18864792,
+   "rss": 87705600,
+   "fcpRange": [
+    6388,
+    6568
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at season 2015",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "s2015.js": 9832,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20971
+   },
+   "bytes": 144044,
+   "reqs": 5,
+   "img": 6,
+   "fcp": 956,
+   "lcp": 1616,
+   "ready": 1607.7000000001863,
+   "respond": 1607.7000000001863,
+   "block": 0,
+   "cls": 0.0023131092452714813,
+   "heap": 1543340,
+   "rss": 22865920,
+   "fcpRange": [
+    948,
+    1140
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at 2015 rosters",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 0,
+   "fcp": 6396,
+   "lcp": 6396,
+   "ready": 6386.399999999907,
+   "respond": 6386.399999999907,
+   "block": 0,
+   "cls": 0.0196132970315035,
+   "heap": 18877660,
+   "rss": 88098816,
+   "fcpRange": [
+    6388,
+    6576
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at 2015 rosters",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "s2015.js": 9832,
+    "r2015.js": 36792,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20971
+   },
+   "bytes": 180836,
+   "reqs": 6,
+   "img": 0,
+   "fcp": 952,
+   "lcp": 1860,
+   "ready": 1849.1000000000931,
+   "respond": 1849.1000000000931,
+   "block": 0,
+   "cls": 0.0196132970315035,
+   "heap": 2218452,
+   "rss": 25071616,
+   "fcpRange": [
+    952,
+    964
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at Scoring cloud",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 4,
+   "img": 0,
+   "fcp": 6412,
+   "lcp": 6412,
+   "ready": 6398.700000000186,
+   "respond": 6398.700000000186,
+   "block": 2,
+   "cls": 0.00148362921784882,
+   "heap": 19293984,
+   "rss": 93093888,
+   "fcpRange": [
+    6404,
+    6592
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at Scoring cloud",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "league.js": 52487,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "cloud.js": 157456,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20971
+   },
+   "bytes": 344155,
+   "reqs": 6,
+   "img": 0,
+   "fcp": 956,
+   "lcp": 2988,
+   "ready": 2979.5999999996275,
+   "respond": 2979.5999999996275,
+   "block": 0,
+   "cls": 0.00027214602059212546,
+   "heap": 4016512,
+   "rss": 31289344,
+   "fcpRange": [
+    952,
+    1140
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at TD distance",
+   "side": "before",
+   "runs": 5,
+   "files": {
+    "css2": 1008,
+    "2dnfftkOz9bAAAAAElFTkSuQmCC": 0,
+    "history.html": 1028704,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20948,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815
+   },
+   "bytes": 1096475,
+   "reqs": 5,
+   "img": 0,
+   "fcp": 6392,
+   "lcp": 6392,
+   "ready": 6369.700000000186,
+   "respond": 6369.700000000186,
+   "block": 0,
+   "cls": 0.011525709980330348,
+   "heap": 18803740,
+   "rss": 84795392,
+   "fcpRange": [
+    6388,
+    6392
+   ]
+  },
+  {
+   "size": "desktop",
+   "name": "history.html, opened at TD distance",
+   "side": "after",
+   "runs": 5,
+   "files": {
+    "history.html": 66418,
+    "css2": 1008,
+    "league.js": 52487,
+    "zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2": 45815,
+    "tds.js": 144093,
+    "2dnfftkOz9bAAAAAElFTkSuQmCC": 0,
+    "jizBREVNn1dOx-zrZ2X3pZvkTiUa6zUTjg.woff2": 20971
+   },
+   "bytes": 330792,
+   "reqs": 7,
+   "img": 0,
+   "fcp": 956,
+   "lcp": 2908,
+   "ready": 2896.2000000001863,
+   "respond": 2896.2000000001863,
+   "block": 0,
+   "cls": 0.0002726519330663031,
+   "heap": 2046604,
+   "rss": 20512768,
+   "fcpRange": [
+    952,
+    1144
+   ]
+  }
+ ]
+}

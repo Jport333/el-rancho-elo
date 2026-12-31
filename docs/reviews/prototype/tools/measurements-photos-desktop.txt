@@ -1,0 +1,5 @@
+# "tapDuringPhotos" for the two copies here is from before the loader dropped unfinished photos; after the fix it is 0.88 to 0.94 s (see the review).
+{"size":"desktop","name":"before","photos":38,"photoKB":10275,"otherKB":1071,"ready":6394,"photosDone":65880,"memMB":99,"tapDuringPhotos":20}
+{"size":"desktop","name":"after","photos":38,"photoKB":10275,"otherKB":131,"ready":978,"photosDone":60463,"memMB":37,"tapDuringPhotos":12270}
+{"size":"desktop","name":"after, small photos","photos":38,"photoKB":1299,"otherKB":131,"ready":981,"photosDone":9482,"memMB":33,"tapDuringPhotos":7310}
+stand-ins served: 0
