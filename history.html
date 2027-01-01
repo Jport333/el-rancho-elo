@@ -505,7 +505,7 @@ function vManager(p) {
       Projections for this season are on the <a href="#v=live">2026 page</a>.</p>
     <div class="sec">Season by season</div>
     <table><tr><th>Year</th><th>Team</th><th>W-L</th><th class="r">PF</th><th class="r">Rank</th><th>Result</th><th class="r">Luck</th><th class="r">Title odds</th></tr>${seasons}</table>
-    <p class="note">Luck = regular-season wins minus all-play expected wins. Title odds = chance of the title on the morning the playoffs started (blend model).</p>
+    <p class="note">Luck = regular-season wins minus all-play expected wins. Title odds = chance of the title on the morning the playoffs started (${LG().luckModel === 'v5' ? 'from the Power Ratings' : 'blend model'}).</p>
     <div class="sec">Head to head</div>
     <table><tr><th>Opponent</th><th>W-L-T</th><th class="r">Win %</th><th class="r">Pts/g</th><th class="r">Opp/g</th><th>Playoffs</th></tr>${hrows}</table>
     <div class="grid g2"><div><div class="sec">Best weeks</div><table>${gl(mine.slice().sort((a, b) => b.s - a.s).slice(0, 5))}</table></div>
@@ -719,7 +719,7 @@ function vLuck(p) {
   return page('luck', hero('Skill or luck? · the 12 teams in the league now', 'Luck', 'what the schedule giveth.'),
     `<p class="note" style="margin-top:20px">Two kinds of luck, kept apart. <b>Regular-season luck</b>: every week each team is scored against every other team; expected
       wins are the share it beats, and luck is actual wins minus expected. <b>Title luck</b>: titles minus the titles expected from each season's bracket odds on the
-      morning the playoffs started (${esc(LG().luckModel || 'blend')} model). Only the 12 managers in the league now, over all their seasons; ${LIVE_Y()} counts its finished weeks.</p>
+      morning the playoffs started (${LG().luckModel === 'v5' ? 'from the <a href="#v=elo">Power Ratings</a> on that day' : 'blend model'}). Only the 12 managers in the league now, over all their seasons; ${LIVE_Y()} counts its finished weeks.</p>
     <div class="sec">Regular-season luck</div>
     <table><tr><th>Manager</th><th class="r xs">Wins</th><th class="r xs">Expected</th><th class="r">Luck</th><th class="r xs">Per season</th><th>unlucky ← → lucky</th></tr>${reg}</table>
     <div class="sec">Expected wins vs actual wins, every season</div>
@@ -1893,7 +1893,7 @@ function season(p) {
     <div class="meta" style="margin-top:8px">${nav}</div></div></header>
     <main class="wrap"><nav class="tabs">${tabs}</nav>${body}<footer class="foot">El Rancho league history · <a href="#">all seasons</a></footer></main>`;
 }
-const D_VER = "0e8e585785", PARTS = {"league":"3d6426c995","cloud":"50c2b687b8","loyalty":"3d3e5c7de9","tds":"601fd8914d","r2011":"2bf954b4d5","s2011":"76f88d6c58","r2012":"7ed1d7b8d1","s2012":"91149db9bd","r2013":"4955767213","s2013":"b13d859109","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"2ed6e35df8","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"3506e4a1b2","r2018":"8d3a77a594","s2018":"4e7b429a9b","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
+const D_VER = "6900f6f240", PARTS = {"league":"3c2d643fbc","cloud":"50c2b687b8","loyalty":"3d3e5c7de9","tds":"601fd8914d","r2011":"2bf954b4d5","s2011":"76f88d6c58","r2012":"7ed1d7b8d1","s2012":"91149db9bd","r2013":"4955767213","s2013":"b13d859109","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"2ed6e35df8","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"3506e4a1b2","r2018":"8d3a77a594","s2018":"4e7b429a9b","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
 // ---------- parts: the heavy data, fetched the first time a view needs it. View code is unchanged.
 const _got = {};                            // part name -> promise
 function __part(name, ver, json) {          // called by each history-data/*.js file
