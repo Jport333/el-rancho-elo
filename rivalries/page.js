@@ -19,6 +19,12 @@
   const RES = {Champion: 'won the title', 'Runner-up': 'lost the final', Semifinal: 'out in the semifinal', Quarterfinal: 'out in the quarterfinal', Missed: 'missed the playoffs', Playoffs: 'still in the playoffs', 'In progress': 'season in progress'};
   const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 
+  // the number is an Edge (a sign and one decimal, 0.0 = average) or an Elo rating, as data.js says
+  const EDGE = L.edge, RT = EDGE ? 'Edge' : 'rating';
+  const edg = x => { const t = Math.abs(x).toFixed(1); return t === '0.0' ? t : (x > 0 ? '+' : '\u2212') + t; };
+  const rt = x => EDGE && x != null ? edg(x) : x, gapText = x => EDGE ? x.toFixed(1) : x;
+  if (EDGE) for (const a of document.querySelectorAll('nav a[href="index.html"]')) a.textContent = 'Power Ratings';
+
   // ---- addresses: #jerry-vs-gindi and #records
   const slug = C.slugs(D), bySlug = Object.create(null);
   for (const m of L.ids) bySlug[slug[m]] = m;
@@ -54,8 +60,8 @@
   const score = (g, a, b) => `${nm(a)} ${pts(C.score(g, a))}, ${nm(b)} ${pts(C.score(g, b))}`;
   function favText(g) {
     if (!g.counted) return '';
-    if (!g.fav) return g.k === 'R' && g.w === 1 ? 'No favourite: every rating starts at 1500' : 'No favourite: ratings level';
-    return `${nm(g.fav)} favoured by ${g.gap}${g.upset ? ', upset' : ''}`;
+    if (!g.fav) return g.k === 'R' && g.w === 1 ? `No favourite: every${EDGE ? 'body starts at 0.0' : ' rating starts at 1500'}` : `No favourite: ${EDGE ? 'Edges' : 'ratings'} level`;
+    return `${nm(g.fav)} favoured${EDGE ? ', Edge gap ' : ' by '}${gapText(g.gap)}${g.upset ? ', upset' : ''}`;
   }
 
   // a score the commissioner changed by hand; says so when the change decided the game
@@ -89,19 +95,19 @@
     let xsLab, get, name;
     if (season) {
       const n = Math.max(...ms.map(m => (E[m][season] || []).length));
-      xsLab = [...Array(n + 1).keys()]; get = (m, w) => !E[m][season] ? null : w === 0 ? 1500 : E[m][season][w - 1]; name = w => w ? `After ${season} week ${w}` : `Start of ${season}`;
+      xsLab = [...Array(n + 1).keys()]; get = (m, w) => !E[m][season] ? null : w === 0 ? L.start : E[m][season][w - 1]; name = w => w ? `After ${season} week ${w}` : `Start of ${season}`;
     } else {
       const ys = ms.flatMap(m => Object.keys(E[m]).map(Number));
-      if (!ys.length) { box.innerHTML = '<p>No ratings yet.</p>'; return; }
+      if (!ys.length) { box.innerHTML = `<p>No ${RT}s yet.</p>`; return; }
       const lo = Math.min(...ys), hi = Math.max(...ys);
       xsLab = []; for (let y = lo; y <= hi; y++) xsLab.push(y);
       get = (m, y) => E[m][y] && E[m][y].length ? E[m][y][E[m][y].length - 1] : null; name = y => L.season[y] && L.season[y].done ? `End of the ${y} regular season` : `${y} so far`;
     }
-    const vals = ms.flatMap(m => xsLab.map(x => get(m, x))).filter(v => v != null).concat(1500);
-    const lo = Math.floor(Math.min(...vals) / 25) * 25, hi = Math.max(lo + 50, Math.ceil(Math.max(...vals) / 25) * 25), n = xsLab.length;
+    const vals = ms.flatMap(m => xsLab.map(x => get(m, x))).filter(v => v != null).concat(L.start), u = EDGE ? 5 : 25;      // u: the grid's step
+    const lo = Math.floor(Math.min(...vals) / u) * u, hi = Math.max(lo + 2 * u, Math.ceil(Math.max(...vals) / u) * u), n = xsLab.length;
     const X = i => n === 1 ? (l + W - r) / 2 : l + 6 + i / (n - 1) * (W - l - r - 12), Y = v => t + (hi - v) / (hi - lo) * (H - t - b);
-    let s = ''; const gs = hi - lo > 150 ? 50 : 25;
-    for (let v = Math.ceil(lo / gs) * gs; v <= hi; v += gs) s += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${v === 1500 ? '--edge' : '--rule'})"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+    let s = ''; const gs = hi - lo > 6 * u ? 2 * u : u;
+    for (let v = Math.ceil(lo / gs) * gs; v <= hi; v += gs) s += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${v === L.start ? '--edge' : '--rule'})"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${EDGE ? edg(v).replace('.0', '') : v}</text>`;
     const every = Math.ceil(n * (season ? 22 : 36) / (W - l - r));
     xsLab.forEach((x, i) => { if (i % every === 0) s += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${season && !x ? '0' : x}</text>`; });
     if (season) for (const g of p.counted) if (g.y === season && g.k === 'R') s += `<text x="${X(g.w)}" y="${t - 2}" text-anchor="middle" style="fill:var(--ink)">▼</text>`;
@@ -113,8 +119,8 @@
       s += `<path d="${path}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><g fill="${col}" stroke="var(--card)" stroke-width="1.5">${dots}</g>`;
     });
     box.innerHTML = `<div class="key"><span><i style="background:var(--a);border-radius:50%"></i>${nm(p.a)}</span><span><i style="background:var(--b)"></i>${nm(p.b)}</span>${season ? '<span>▼ they met</span>' : ''}</div>` +
-      slider(`Ratings of ${full(p.a)} and ${full(p.b)}, ${season ? season + ' by week' : 'end of each season'}`, n, W, H, s);
-    walk(box, n, xsLab.map((x, i) => X(i)), i => { const v = ms.map(m => get(m, xsLab[i])); return `<b>${name(xsLab[i])}:</b> ${ms.map((m, k) => `${nm(m)} ${v[k] != null ? v[k] : L.line[m][season || xsLab[i]] ? 'no rating yet' : 'not in the league'}`).join(', ')}.`; }, n - 1);
+      slider(`${EDGE ? 'Edge' : 'Ratings'} of ${full(p.a)} and ${full(p.b)}, ${season ? season + ' by week' : 'end of each season'}`, n, W, H, s);
+    walk(box, n, xsLab.map((x, i) => X(i)), i => { const v = ms.map(m => get(m, xsLab[i])); return `<b>${name(xsLab[i])}:</b> ${ms.map((m, k) => `${nm(m)} ${v[k] != null ? rt(v[k]) : L.line[m][season || xsLab[i]] ? `no ${RT} yet` : 'not in the league'}`).join(', ')}.`; }, n - 1);
   }
 
   function gameRows(list, p, tie) {
@@ -153,7 +159,7 @@
         row(avg(0), 'Points per meeting', avg(1)) + row(p.streakA.n, 'Longest win streak', p.streakB.n) +
         row(p.favA[0] + p.favA[1] + p.favA[2] ? wlt(...p.favA) : 'never', 'Record as the favourite', p.favB[0] + p.favB[1] + p.favB[2] ? wlt(...p.favB) : 'never') +
         row(ups(a), 'Upset wins', ups(b)) + (p.higher[0] + p.higher[1] ? row(p.higher[0], 'Seasons finished higher', p.higher[1]) : '') + '</tbody></table>' +
-        `<p class="sub">Favourite: the higher Elo rating before the game.${p.noFav ? ` ${pl(p.noFav, 'meeting')} had none, because the ratings were level.` : ''}${p.unordered.filter(y => y !== D.through[0]).length ? ` Finished higher leaves out ${years(p.unordered.filter(y => y !== D.through[0]))}: no final place is recorded and both went equally far.` : ''}</p></div></section>`;
+        `<p class="sub">Favourite: the higher ${EDGE ? 'Edge' : 'Elo rating'} before the game.${p.noFav ? ` ${pl(p.noFav, 'meeting')} had none, because the ${EDGE ? 'Edges' : 'ratings'} were level.` : ''}${p.unordered.filter(y => y !== D.through[0]).length ? ` Finished higher leaves out ${years(p.unordered.filter(y => y !== D.through[0]))}: no final place is recorded and both went equally far.` : ''}</p></div></section>`;
       const st = [[a, p.streakA], [b, p.streakB]].filter(x => x[1].n > 1);
       if (st.length) h += `<section><h2>Streaks</h2><ul class="card list">` + st.map(([m, s]) => `<li><b>${nm(m)}: ${s.n} in a row</b>${s.runs.map(r => `<span class="tag">${at(r.from)} to ${at(r.to)}</span>`).join('')}</li>`).join('') + '</ul></section>';
     }
@@ -161,13 +167,13 @@
     if (n) h += `<section><h2>Playoff meetings</h2>` + (po.length ? `<ul class="card list">` + po.map(g => `<li><b>${g.y} ${KIND[g.k].toLowerCase()}:</b> ${g.win ? score(g, g.win, g.lose) : score(g, a, b)}${g.margin ? '' : g.win ? `. Level scores, ${nm(g.win)} went through` : '. Tied'}<span class="tag">${favText(g)}.${adjText(g) ? ' ' + adjText(g) + '.' : ''}</span></li>`).join('') + '</ul>' : '<p class="sub">None. They have never met in the championship bracket.</p>') + '</section>';
     if (n > 1) h += `<div class="two"><section><h2>Closest</h2><div class="card">${gameRows(topOf(p.closest).map(x => ({g: x.g, v: pts(x.v)})), p, 'Margin')}</div></section>` +
       (p.biggest.holders.length ? `<section><h2>Most one-sided</h2><div class="card">${gameRows(topOf(p.biggest).map(x => ({g: x.g, v: pts(x.v)})), p, 'Margin')}</div></section>` : '') + '</div>';
-    if (n) h += `<section><h2>Favourites who lost</h2>` + (p.upsets.length ? `<p class="sub">Biggest rating gap first.</p><div class="card">${gameRows(p.upsets.slice().sort((x, y) => y.gap - x.gap).map(g => ({g, v: g.gap})), p, 'Rating gap')}</div>` : '<p class="sub">None. The lower-rated side has never won.</p>') + '</section>';
+    if (n) h += `<section><h2>Favourites who lost</h2>` + (p.upsets.length ? `<p class="sub">Biggest ${RT} gap first.</p><div class="card">${gameRows(p.upsets.slice().sort((x, y) => y.gap - x.gap).map(g => ({g, v: gapText(g.gap)})), p, EDGE ? 'Edge gap' : 'Rating gap')}</div>` : `<p class="sub">None. The ${EDGE ? 'side with the lower Edge' : 'lower-rated side'} has never won.</p>`) + '</section>';
 
     const ys = [...new Set(seasonsOf(a).concat(seasonsOf(b)))].sort((x, y) => y - x);
     if (season && !ys.includes(season)) season = 0;
-    h += `<section><h2>How the ratings moved</h2><p class="sub">Elo rating. Everyone restarts at 1500 each season; playoff games do not move it.</p><div class="ctl"><label for="yr">Show</label><select id="yr"><option value="0">All seasons</option>${ys.map(y => `<option value="${y}"${y === season ? ' selected' : ''}>${y}, week by week</option>`).join('')}</select></div><div class="card" id="ratings"></div></section>`;
-    const cell = (m, y) => { const s = L.rows.find(s => s.m === m && s.y === y); if (!s && L.line[m][y]) return '<span class="tag">not started</span>'; return s ? `${wlt(s.w, s.l, s.t)}<span class="tag">${s.rank ? 'finished ' + s.rank : RES[s.res] || esc(s.res)}${s.elo == null ? '' : `<br>rating ${s.elo}`}<br>luck ${signed(s.luck, 1)}</span>` : '<span class="tag">not in the league</span>'; };
-    h += `<section><h2>Season by season</h2><p class="sub">Regular-season record, final place, end rating, and luck: wins above what the scores deserved.</p><div class="card"><table><thead><tr><th>Season</th><th>${A}</th><th>${B}</th></tr></thead><tbody>${ys.map(y => `<tr><td>${y}</td><td>${cell(a, y)}</td><td>${cell(b, y)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    h += `<section><h2>How the ${EDGE ? 'Power Ratings' : 'ratings'} moved</h2><p class="sub">${EDGE ? 'Edge: how far above 50% the chance against an average team in one week would be; +11.2 means about 61%. Everyone restarts at 0.0 each season; playoff games do not count.' : 'Elo rating. Everyone restarts at 1500 each season; playoff games do not move it.'}</p><div class="ctl"><label for="yr">Show</label><select id="yr"><option value="0">All seasons</option>${ys.map(y => `<option value="${y}"${y === season ? ' selected' : ''}>${y}, week by week</option>`).join('')}</select></div><div class="card" id="ratings"></div></section>`;
+    const cell = (m, y) => { const s = L.rows.find(s => s.m === m && s.y === y); if (!s && L.line[m][y]) return '<span class="tag">not started</span>'; return s ? `${wlt(s.w, s.l, s.t)}<span class="tag">${s.rank ? 'finished ' + s.rank : RES[s.res] || esc(s.res)}${s.elo == null ? '' : `<br>${RT} ${rt(s.elo)}`}<br>luck ${signed(s.luck, 1)}</span>` : '<span class="tag">not in the league</span>'; };
+    h += `<section><h2>Season by season</h2><p class="sub">Regular-season record, final place, ${EDGE ? 'Edge at the end' : 'end rating'}, and luck: wins above what the scores deserved.</p><div class="card"><table><thead><tr><th>Season</th><th>${A}</th><th>${B}</th></tr></thead><tbody>${ys.map(y => `<tr><td>${y}</td><td>${cell(a, y)}</td><td>${cell(b, y)}</td></tr>`).join('')}</tbody></table></div></section>`;
     if (p.all.length) h += `<section><h2>All games</h2>${p.all.length > n ? '<p class="sub">Third-place and placement games are listed but count in nothing above.</p>' : ''}<div class="card"><table><thead><tr><th>When</th><th class="r">${A}</th><th class="r">${B}</th></tr></thead><tbody>${p.all.slice().reverse().map(g =>
       `<tr><td>${g.y} wk ${g.w}<span class="tag">${[big(g), favText(g), adjText(g)].filter(Boolean).join('. ')}</span></td><td class="r ${g.win === a ? 'wa' : ''}">${pts(C.score(g, a))}</td><td class="r ${g.win === b ? 'wb' : ''}">${pts(C.score(g, b))}</td></tr>`).join('')}</tbody></table></div></section>`;
     $('out').innerHTML = h;
@@ -191,7 +197,7 @@
   const gameLine = g => `${at(g)}${big(g) ? ', ' + big(g).toLowerCase() : ''}: ${g.win ? pts(C.score(g, g.win)) + ' to ' + pts(C.score(g, g.lose)) : pts(g.sa) + ' each'}`;
   const SHOW = {
     season: s => [`${full(s.m)}, ${s.y}`, seasonLine(s)],
-    game: g => [gameWho(g), gameLine(g) + (g.upset ? `. ${nm(g.lose)} was rated ${C.rating(g, g.lose)}, ${nm(g.win)} ${C.rating(g, g.win)}` : '') + (adjText(g) ? '. ' + adjText(g) : '')],
+    game: g => [gameWho(g), gameLine(g) + (g.upset ? `. ${nm(g.lose)} ${EDGE ? 'had an Edge of' : 'was rated'} ${rt(C.rating(g, g.lose))}, ${nm(g.win)} ${rt(C.rating(g, g.win))}` : '') + (adjText(g) ? '. ' + adjText(g) : '')],
     side: x => [vs(x.m, C.other(x.g, x.m), `${nm(x.m)} against ${nm(C.other(x.g, x.m))}`), gameLine(x.g) + (x.g.win === x.m ? ', won' : x.g.win ? ', lost' : '')],
     streak: r => [full(r.m), `${at(r.from)} to ${at(r.to)}. Against ${foes(r)}.`],
     streakpair: r => [vs(r.m, r.o, `${nm(r.m)} over ${nm(r.o)}`), `${at(r.from)} to ${at(r.to)}`],
@@ -206,15 +212,15 @@
     ['Seasons', 'seasons', 'Regular season only. A season counts once all its regular weeks are played.', [
       ['season_best_record', 'Best record', pct], ['season_worst_record', 'Worst record', pct],
       ['season_best_scoring', 'Best scoring, against that year’s league average', rel], ['season_worst_scoring', 'Worst scoring, against that year’s league average', rel],
-      ['season_best_rating', 'Best rating at the end', String], ['season_worst_rating', 'Worst rating at the end', String],
+      ['season_best_rating', `Best ${RT} at the end`, x => String(rt(x))], ['season_worst_rating', `Worst ${RT} at the end`, x => String(rt(x))],
       ['season_luckiest', 'Luckiest season', x => signed(x, 2) + ' wins'], ['season_unluckiest', 'Unluckiest season', x => signed(x, 2) + ' wins'],
       ['champion_worst_record', 'Worst record by a champion', pct], ['missed_best_record', 'Best record that missed the playoffs', pct]]],
     ['Streaks', 'streaks', 'Regular season, except the one over a single opponent, which includes playoff games. A tie ends a streak.', [
       ['streak_win', 'Longest winning streak', inRow], ['streak_loss', 'Longest losing streak', inRow],
       ['streak_win_season', 'Longest winning streak inside one season', inRow], ['streak_loss_season', 'Longest losing streak inside one season', inRow], ['streak_pair', 'Longest winning streak over one opponent', inRow]]],
-    ['Upsets and ratings', 'upsets', 'An upset is a win by the side with the lower Elo rating before the game. Highest and lowest ratings are compared as whole numbers, because most weeks are published that way.', [
-      ['upset_regular', 'Biggest regular-season upset', x => x + ' rating points'], ['upset_playoff', 'Biggest playoff upset', x => x + ' rating points'],
-      ['rating_peak', 'Highest rating after any week', String], ['rating_low', 'Lowest rating after any week', String]]],
+    [EDGE ? 'Upsets and Power Ratings' : 'Upsets and ratings', 'upsets', EDGE ? 'An upset is a win by the side with the lower Edge before the game.' : 'An upset is a win by the side with the lower Elo rating before the game. Highest and lowest ratings are compared as whole numbers, because most weeks are published that way.', [
+      ['upset_regular', 'Biggest regular-season upset', x => gapText(x) + (EDGE ? ' Edge gap' : ' rating points')], ['upset_playoff', 'Biggest playoff upset', x => gapText(x) + (EDGE ? ' Edge gap' : ' rating points')],
+      ['rating_peak', `Highest ${RT} after any week`, x => String(rt(x))], ['rating_low', `Lowest ${RT} after any week`, x => String(rt(x))]]],
     ['Single games', 'games', 'Regular season and playoffs. Scoring rules changed over the years (' + scoring() + '), so scores from different years are not measured the same way.', [
       ['game_high', 'Highest score', p1], ['game_low', 'Lowest score', p1], ['game_blowout', 'Biggest win', p1], ['game_closest_win', 'Narrowest win', p1],
       ['game_high_loss', 'Most points in a loss', p1], ['game_low_win', 'Fewest points in a win', p1], ['game_high_total', 'Most points by both sides', p1]]],
@@ -279,6 +285,6 @@
   addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (view === 'pair') { const p = C.pair(L, now.a, now.b); if (p.counted.length) drawMargins(p); drawRatings(p); } } });
   addEventListener('hashchange', route);
   const s0 = D.seasons[0][0], [ty, tw] = D.through;
-  $('foot').innerHTML = `<p>Every game from ${s0} to ${ty} week ${tw}, taken from the league <a href="history.html">history page</a>. Playoff means the championship bracket; third-place and placement games never count in a record.</p><p>Ratings come from the league pages: with a decimal for season ends and the running season, as whole numbers for other weeks. A favourite by 1 or 2 points is close to a coin flip. Luck is wins minus the wins that week's scores would earn against the whole league.</p>`;
+  $('foot').innerHTML = `<p>Every game from ${s0} to ${ty} week ${tw}, taken from the league <a href="history.html">history page</a>. Playoff means the championship bracket; third-place and placement games never count in a record.</p><p>${EDGE ? 'The Edge comes from the league’s <a href="history.html#v=elo">Power Ratings page</a>. Below 0 means weaker than average. A favourite by less than 1 is a coin flip.' : 'Ratings come from the league pages: with a decimal for season ends and the running season, as whole numbers for other weeks. A favourite by 1 or 2 points is close to a coin flip.'} Luck is wins minus the wins that week's scores would earn against the whole league.</p>`;
   options(); route();
 })();

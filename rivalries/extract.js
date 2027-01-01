@@ -73,7 +73,8 @@ function extract() {
       cur.push(r);
     }
   }
-  const last1 = a => a[a.length - 1], near = (a, b) => Math.abs(a - b) <= 0.51;
+  // lg.level: the rows are Edges, exact in history.html and in tenths in index.html; else ratings, whole in the one and in tenths in the other
+  const edge = !!L.level, last1 = a => a[a.length - 1], near = (a, b) => Math.abs(a - b) <= (edge ? 0.051 : 0.51);
   const running = chartYears[chartYears.length - 1];
   // index.html has the ratings with a decimal, by full name; a name spelled differently there is found by its ratings
   for (const d of chart) {
@@ -81,7 +82,7 @@ function extract() {
     if (!id) {
       const fits = ids.filter(i => !chart.some(c => c.label === D.mg[i].f) && d.data.some(v => v != null) &&
         chartYears.every((y, k) => d.data[k] == null || (series[i][y] || []).some(c => near(last1(c), d.data[k]))));
-      if (fits.length === 1) id = fits[0]; else { notes.push(`index.html: "${d.label}" fits no single manager of history.html; whole-number ratings are used`); continue; }
+      if (fits.length === 1) id = fits[0]; else { notes.push(`index.html: "${d.label}" fits no single manager of history.html; ${edge ? 'nothing is lost, its own Edges are exact' : 'whole-number ratings are used'}`); continue; }
     }
     chartFor[id] = d.data;
     const wk = weekly.find(x => x.label === d.label); if (wk) weekFor[id] = wk.data.slice(1);
@@ -104,8 +105,8 @@ function extract() {
         if (k < 0 || !c[k]) fail(`${managers[id][1]} ${y}: ${c.length} different rating series and nothing in index.html says which is right`);
       }
       const e = c[k].slice(), wk = +y === running && weekFor[id], end = (chartFor[id] || [])[chartYears.indexOf(+y)];
-      if (wk) e.forEach((v, i) => { if (wk[i] != null && near(v, wk[i])) e[i] = wk[i]; });
-      if (end != null && near(last1(e), end)) e[e.length - 1] = end;
+      if (wk && !edge) e.forEach((v, i) => { if (wk[i] != null && near(v, wk[i])) e[i] = wk[i]; });
+      if (!edge && end != null && near(last1(e), end)) e[e.length - 1] = end;
       elo[id][y] = e;
     }
   }
@@ -134,7 +135,7 @@ function extract() {
     if (!g || (g[3] === m ? g[4] : g[6]) !== cents(final) || cents(raw) + cents(plus) !== cents(final)) fail(`${y} week ${w}: the adjusted score of ${managers[m][1]} does not fit the game`);
     return [y, w, m, cents(plus)];
   });
-  const data = {v: 1, through: [last[0], last[1]], managers, seasons, games, elo, lines, adjusted};
+  const data = {v: 1, ...(edge ? {scale: 'edge'} : {}), through: [last[0], last[1]], managers, seasons, games, elo, lines, adjusted};
   return {data, notes};
 }
 

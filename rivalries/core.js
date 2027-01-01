@@ -12,9 +12,10 @@
     const season = {}, line = {}, ids = Object.keys(data.managers).map(Number);
     for (const [y, n, reg, fmt, done] of data.seasons) season[y] = {y, n, reg, fmt, done: !!done, r: [], weeks: {}};
     for (const m of ids) { line[m] = {}; for (const [y, rank, res, seed, team] of data.lines[m]) line[m][y] = {m, y, rank, res, seed, team}; }
+    const edge = data.scale === 'edge', start = edge ? 0 : 1500;     // an Edge starts at 0
     const before = (m, y, w, kind) => {
       const e = data.elo[m][y] || [];
-      if (kind === 'R') return w === 1 ? 1500 : e[w - 2];
+      if (kind === 'R') return w === 1 ? start : e[w - 2];
       return e[season[y].reg - 1];
     };
     const games = data.games.map(([y, w, k, a, sa, b, sb, through]) => {
@@ -28,7 +29,7 @@
       }
       return g;
     });
-    const L = {data, ids, season, line, games, counted: games.filter(g => g.counted), regular: games.filter(g => g.k === 'R')};
+    const L = {data, edge, start, ids, season, line, games, counted: games.filter(g => g.counted), regular: games.filter(g => g.k === 'R')};
     seasonsOf(L);
     return L;
   }
@@ -162,7 +163,7 @@
     const weekly = [];
     for (const m of L.ids) for (const y of Object.keys(L.data.elo[m])) L.data.elo[m][y].forEach((v, i) => weekly.push({m, y: +y, w: i + 1, v}));
     weekly.sort((p, q) => p.y - q.y || p.w - q.w);
-    R.rating_peak = Object.assign({kind: 'week'}, rank(weekly, x => Math.floor(x.v + 0.5), 1)); R.rating_low = Object.assign({kind: 'week'}, rank(weekly, x => Math.floor(x.v + 0.5), -1));
+    R.rating_peak = Object.assign({kind: 'week'}, rank(weekly, x => L.edge ? x.v : Math.floor(x.v + 0.5), 1)); R.rating_low = Object.assign({kind: 'week'}, rank(weekly, x => L.edge ? x.v : Math.floor(x.v + 0.5), -1));
 
     R.game_high = Object.assign({kind: 'side'}, rank(sides, x => x.s, 1)); R.game_low = Object.assign({kind: 'side'}, rank(sides, x => x.s, -1));
     G('game_blowout', dec.filter(g => g.margin), g => g.margin, 1); G('game_closest_win', dec.filter(g => g.margin), g => g.margin, -1);

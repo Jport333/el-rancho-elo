@@ -12,7 +12,7 @@ const HOLD = {season: s => `${s.m}@${s.y}`, game, streak: x => `${x.m}:${span(x)
 const records = {}, R = C.records(L);
 for (const k of Object.keys(R)) {
   const e = R[k], hold = k === 'pair_lopsided' ? p => `${p.a}>${p.b}` : HOLD[e.kind];
-  const val = VALUE[k] || (k.startsWith('game_') ? pts : x => r(x, 4));
+  const val = VALUE[k] || (L.edge && k.startsWith('rating_') ? x => r(x, 1) : 0) || (k.startsWith('game_') ? pts : x => r(x, 4));
   records[k] = {value: e.value == null ? null : val(e.value), holders: e.holders.map(hold).sort()};
 }
 const pairs = {};

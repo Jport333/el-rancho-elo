@@ -26,6 +26,10 @@ Source: only `history.html`, `index.html` and `luck-history.html` in this reposi
   Before week 1 is exactly 1500 even if `WK_DATASETS` has a preseason value.
 - **Favourite** = the higher rating before the game. Equal ratings: no favourite. **Upset** = a counted game won by the lower-rated side; its size is the rating gap.
 
+- **When `data.js` says `scale: "edge"`** (`D.lg.level` stands in `history.html`), the same rows hold the Edge: 100 x (chance to beat
+  an average team in one week - 50%). They are exact there, so `index.html` is not read for them. Everybody starts at 0 instead of 1500,
+  the highest and lowest are compared exactly, and everything is shown with a sign and one decimal. `check/independent.py` knows only the old scale.
+
 ## Seasons
 - A season counts for season records when all its regular weeks (`reg`) have been played (2026 does, its playoffs are not over).
 - Win share = (wins + ties/2) / games, regular season.
