@@ -1,2 +1,2 @@
-# El Rancho — All-Time Elo (Current Managers)
-Interactive Elo history chart for the El Rancho fantasy league. Auto-generated from league data; current managers only. Served via GitHub Pages.
+# El Rancho — Power Ratings and league history
+Power Ratings (version 5, since January 2027) and league history for the El Rancho fantasy league, 2011 to now. Auto-generated from league data. Served via GitHub Pages.
