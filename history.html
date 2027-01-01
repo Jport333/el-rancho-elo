@@ -1465,29 +1465,28 @@ const edgWhole = x => edg(x).replace('.0', '');                                 
 
 VIEWS.elo = function (p) {
   const E = LG().elo, V = LG().level, cur = CUR(), hl = cur.has(+p.m) ? +p.m : JERRY, ms = Object.keys(E).map(Number).filter(m => cur.has(m));
-  const years = [...new Set(ms.flatMap(m => E[m].map(e => e[0])))].sort((a, b) => a - b), Y = years.at(-1), [week, give, near, gap] = V.weeks[Y].at(-1);
-  // the season now: order by the exact number, range bars, and one line under the teams that could still be first
+  const years = [...new Set(ms.flatMap(m => E[m].map(e => e[0])))].sort((a, b) => a - b), Y = years.at(-1), [week, give] = V.weeks[Y].at(-1);
+  // the season now: places 1 to 12 by the exact number, and range bars. No team is called tied (Jerry 2026-12-31)
   const now = Object.keys(E).map(Number).map(m => ({m, e: E[m].at(-1), r: V.ends[m]})).filter(t => t.e[0] === Y && t.e[1] === week).sort((a, b) => b.e[2] - a.e[2]);
-  const lo = Math.min(...now.map(t => t.r[0])) - 1, hi = Math.max(...now.map(t => t.r[1])) + 1, X = v => (v - lo) / (hi - lo) * 100, split = near > 1 && near < now.length;
-  const cut = split ? `<tr class="tieline"><td colspan="4">▲ too close to call: any of these ${near} could be the best team</td></tr>` : '';
-  const row = (t, i) => `<tr class="go ${t.m == hl ? 'me' : ''}" onclick="go({v:'elo',m:${t.m}})"><td class="num">${split && i < near ? 'T1' : i + 1}</td><td>${esc(nm(t.m))}</td>
+  const lo = Math.min(...now.map(t => t.r[0])) - 1, hi = Math.max(...now.map(t => t.r[1])) + 1, X = v => (v - lo) / (hi - lo) * 100;
+  const row = (t, i) => `<tr class="go ${t.m == hl ? 'me' : ''}" onclick="go({v:'elo',m:${t.m}})"><td class="num">${i + 1}</td><td>${esc(nm(t.m))}</td>
     <td class="r num"><b>${edg(t.e[2])}</b></td><td class="w"><div class="rng" title="${esc(full(t.m))}: ${edg(t.r[0])} to ${edg(t.r[1])}"><i style="left:${X(t.r[0])}%;width:${X(t.r[1]) - X(t.r[0])}%"></i><b style="left:${X(t.e[2])}%"></b></div></td></tr>`;
-  const table = now.map((t, i) => row(t, i) + (i === near - 1 ? cut : '')).join('');
+  const table = now.map(row).join('');
   // all seasons
   const line = m => (E[m] || []).map(e => [e[0] + (e[1] - 1) / 18, e[2]]);
   const series = ms.filter(m => m !== hl).map(m => ({pts: line(m), col: '#c3cad6', w: 1})).concat({pts: line(hl), col: '#1c5cab', w: 3, label: nm(hl)});
   const opt = ms.slice().sort((a, b) => nm(a).localeCompare(nm(b))).map(m => `<option value="${m}" ${m === hl ? 'selected' : ''}>${esc(full(m))}</option>`).join('');
-  const end = y => V.weeks[y].at(-1), typical = years.reduce((s, y) => s + end(y)[3], 0) / years.length;
+  const end = y => V.weeks[y].at(-1);
   const fin = ms.map(m => { const f = years.map(y => E[m].filter(e => e[0] === y).at(-1)).filter(Boolean); return {m, best: f.reduce((a, e) => e[2] > a[2] ? e : a), low: f.reduce((a, e) => e[2] < a[2] ? e : a), now: f.at(-1)}; })
     .sort((a, b) => b.best[2] - a.best[2]);
   const cell = e => `<td class="r num">${edg(e[2])} <span class="sub">${e[0]}</span></td>`;
   const rows = fin.map(s => `<tr class="go ${s.m == hl ? 'me' : ''}" onclick="go({v:'elo',m:${s.m}})"><td>${esc(nm(s.m))}</td><td class="r num"><b>${edg(s.best[2])}</b> <span class="sub">±${Math.round(end(s.best[0])[1])} · ${s.best[0]}</span></td>${cell(s.low)}${cell(s.now)}</tr>`).join('');
   return page('elo', hero('Version 5 · every week since 2011 · the 12 teams in the league now', 'Power Ratings', 'your chance against an average team.'),
-    `<style>.tieline td{border-top:3px solid #b54708;color:#8a3606;font-size:13px;font-weight:600}td.w{width:46%}td.w .rng{min-width:110px}</style>
+    `<style>td.w{width:46%}td.w .rng{min-width:110px}</style>
     <div class="sec">${Y}, after Week ${week}</div>
     <p class="note">${edg(now[0].e[2])} means about a ${Math.round(50 + now[0].e[2])}% chance to beat an average team in one week. 0.0 is average, 50%.</p>
     <table><tr><th>#</th><th>Team</th><th class="r">Edge</th><th>give or take ${Math.round(give)}</th></tr>${table}</table>
-    <p class="note">The bar shows where a team’s true Edge this season lies, 9 times in 10. Teams less than about ${Math.round(gap)} apart are tied.${near === now.length ? ` All ${near} are too close to call.` : ''}</p>
+    <p class="note">The bar shows where a team’s true Edge this season lies, 9 times in 10.</p>
     <p class="note">${esc(V.note)}</p>
     <p class="note"><b>Version 5.</b> ${esc(V.why)} ${esc(V.versions)}</p>
     <div class="sec">Every week (${years[0]}–${Y})</div>
@@ -1499,7 +1498,7 @@ VIEWS.elo = function (p) {
     <div class="sec">Best and lowest seasons</div>
     <table><tr><th>Manager</th><th class="r">Best</th><th class="r">Lowest</th><th class="r">Last</th></tr>${rows}</table>
     <p class="note">These are the Edges at the end of a regular season. A high week in the middle of a season is mostly luck, so it is not a record here.
-      Two seasons less than about ${Math.round(typical)} apart are tied. The seasons before 2019 use rebuilt rosters for the byes.</p>`);
+      The seasons before 2019 use rebuilt rosters for the byes.</p>`);
 };
 
 
