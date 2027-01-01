@@ -500,7 +500,7 @@ function vManager(p) {
       Molly Porter's spot in 2026. Her history starts this season; Molly's seasons stay on Molly's page.</div>` : ''}
     <div class="grid g4" style="margin-top:24px">${tiles}</div>
     <div class="sec">Power Ratings, every week</div>${eloChart}
-    <p class="note">The Edge after every regular-season week: how far above 50% this team’s chance against an average team would have been (0 = average, dashed). Everyone restarts at 0.0 each season. <a href="#v=elo">What it means</a>.
+    <p class="note">The Edge after every regular-season week: how far above 50% this team’s chance against an average team would have been (0% = average, dashed). Everyone restarts at 0.0% each season. <a href="#v=elo">What it means</a>.
       Gold dot = a title season, placed at the Edge after that regular season (playoff games do not count).
       Projections for this season are on the <a href="#v=live">2026 page</a>.</p>
     <div class="sec">Season by season</div>
@@ -1460,33 +1460,32 @@ const VIEWS = {bench: vBench, skill: vSkill, managers: vManagers, manager: vMana
 // the words and numbers of the other views are changed there too (LEAGUE_WORDS in el_rancho_level.py).
 // Data: LG().elo = {manager: [[season, week, edge]]}, the exact edge. LG().level = {note, why, versions, weeks: {season: [[week, give or take,
 // teams tied with the first, gap of a tie]]}, ends: {manager: [low end, high end] in the newest week}}.
-const edg = x => { const t = Math.abs(x).toFixed(1); return t === '0.0' ? t : (x > 0 ? '+' : MINUS) + t; };   // +11.2, −0.6, 0.0
-const edgWhole = x => edg(x).replace('.0', '');                                                              // the axis: +10, 0, −5
+const edg = x => { const t = Math.abs(x).toFixed(1); return (t === '0.0' ? '' : x > 0 ? '+' : MINUS) + t + '%'; };   // +11.2%, −0.6%, 0.0%
+const edgWhole = x => edg(x).replace('.0', '');                                                              // the axis: +10%, 0%, −5%
 
 VIEWS.elo = function (p) {
   const E = LG().elo, V = LG().level, cur = CUR(), hl = cur.has(+p.m) ? +p.m : JERRY, ms = Object.keys(E).map(Number).filter(m => cur.has(m));
-  const years = [...new Set(ms.flatMap(m => E[m].map(e => e[0])))].sort((a, b) => a - b), Y = years.at(-1), [week, give] = V.weeks[Y].at(-1);
-  // the season now: places 1 to 12 by the exact number, and range bars. No team is called tied (Jerry 2026-12-31)
-  const now = Object.keys(E).map(Number).map(m => ({m, e: E[m].at(-1), r: V.ends[m]})).filter(t => t.e[0] === Y && t.e[1] === week).sort((a, b) => b.e[2] - a.e[2]);
-  const lo = Math.min(...now.map(t => t.r[0])) - 1, hi = Math.max(...now.map(t => t.r[1])) + 1, X = v => (v - lo) / (hi - lo) * 100;
+  const years = [...new Set(ms.flatMap(m => E[m].map(e => e[0])))].sort((a, b) => a - b), Y = years.at(-1), [week] = V.weeks[Y].at(-1);
+  // the season now: places 1 to 12 by the exact number, each bar drawn from average. No team is called tied and no margin of error is given: a power ranking is a relative order (Jerry 2026-12-31)
+  const now = Object.keys(E).map(Number).map(m => ({m, e: E[m].at(-1)})).filter(t => t.e[0] === Y && t.e[1] === week).sort((a, b) => b.e[2] - a.e[2]);
+  const lo = Math.min(0, ...now.map(t => t.e[2])) - 1, hi = Math.max(0, ...now.map(t => t.e[2])) + 1, X = v => (v - lo) / (hi - lo) * 100;
   const row = (t, i) => `<tr class="go ${t.m == hl ? 'me' : ''}" onclick="go({v:'elo',m:${t.m}})"><td class="num">${i + 1}</td><td>${esc(nm(t.m))}</td>
-    <td class="r num"><b>${edg(t.e[2])}</b></td><td class="w"><div class="rng" title="${esc(full(t.m))}: ${edg(t.r[0])} to ${edg(t.r[1])}"><i style="left:${X(t.r[0])}%;width:${X(t.r[1]) - X(t.r[0])}%"></i><b style="left:${X(t.e[2])}%"></b></div></td></tr>`;
+    <td class="r num"><b>${edg(t.e[2])}</b></td><td class="w"><div class="rng" title="${esc(full(t.m))}: ${edg(t.e[2])}"><i style="left:${X(Math.min(0, t.e[2]))}%;width:${Math.abs(X(t.e[2]) - X(0))}%"></i><b style="left:${X(0)}%"></b></div></td></tr>`;
   const table = now.map(row).join('');
   // all seasons
   const line = m => (E[m] || []).map(e => [e[0] + (e[1] - 1) / 18, e[2]]);
   const series = ms.filter(m => m !== hl).map(m => ({pts: line(m), col: '#c3cad6', w: 1})).concat({pts: line(hl), col: '#1c5cab', w: 3, label: nm(hl)});
   const opt = ms.slice().sort((a, b) => nm(a).localeCompare(nm(b))).map(m => `<option value="${m}" ${m === hl ? 'selected' : ''}>${esc(full(m))}</option>`).join('');
-  const end = y => V.weeks[y].at(-1);
   const fin = ms.map(m => { const f = years.map(y => E[m].filter(e => e[0] === y).at(-1)).filter(Boolean); return {m, best: f.reduce((a, e) => e[2] > a[2] ? e : a), low: f.reduce((a, e) => e[2] < a[2] ? e : a), now: f.at(-1)}; })
     .sort((a, b) => b.best[2] - a.best[2]);
   const cell = e => `<td class="r num">${edg(e[2])} <span class="sub">${e[0]}</span></td>`;
-  const rows = fin.map(s => `<tr class="go ${s.m == hl ? 'me' : ''}" onclick="go({v:'elo',m:${s.m}})"><td>${esc(nm(s.m))}</td><td class="r num"><b>${edg(s.best[2])}</b> <span class="sub">±${Math.round(end(s.best[0])[1])} · ${s.best[0]}</span></td>${cell(s.low)}${cell(s.now)}</tr>`).join('');
+  const rows = fin.map(s => `<tr class="go ${s.m == hl ? 'me' : ''}" onclick="go({v:'elo',m:${s.m}})"><td>${esc(nm(s.m))}</td><td class="r num"><b>${edg(s.best[2])}</b> <span class="sub">${s.best[0]}</span></td>${cell(s.low)}${cell(s.now)}</tr>`).join('');
   return page('elo', hero('Version 5 · every week since 2011 · the 12 teams in the league now', 'Power Ratings', 'your chance against an average team.'),
     `<style>td.w{width:46%}td.w .rng{min-width:110px}</style>
     <div class="sec">${Y}, after Week ${week}</div>
-    <p class="note">${edg(now[0].e[2])} means about a ${Math.round(50 + now[0].e[2])}% chance to beat an average team in one week. 0.0 is average, 50%.</p>
-    <table><tr><th>#</th><th>Team</th><th class="r">Edge</th><th>give or take ${Math.round(give)}</th></tr>${table}</table>
-    <p class="note">The bar shows where a team’s true Edge this season lies, 9 times in 10.</p>
+    <p class="note">${edg(now[0].e[2])} means about a ${Math.round(50 + now[0].e[2])}% chance to beat an average team in one week. 0.0% is average, an even 50% chance.</p>
+    <table><tr><th>#</th><th>Team</th><th class="r">Edge</th><th></th></tr>${table}</table>
+    <p class="note">The dark line is an average team. The bar shows how far above it (right) or below it (left) a team is.</p>
     <p class="note">${esc(V.note)}</p>
     <p class="note"><b>Version 5.</b> ${esc(V.why)} ${esc(V.versions)}</p>
     <div class="sec">Every week (${years[0]}–${Y})</div>
@@ -1893,7 +1892,7 @@ function season(p) {
     <div class="meta" style="margin-top:8px">${nav}</div></div></header>
     <main class="wrap"><nav class="tabs">${tabs}</nav>${body}<footer class="foot">El Rancho league history · <a href="#">all seasons</a></footer></main>`;
 }
-const D_VER = "423833f69a", PARTS = {"league":"7867972f13","cloud":"50c2b687b8","loyalty":"3d3e5c7de9","tds":"601fd8914d","r2011":"2bf954b4d5","s2011":"76f88d6c58","r2012":"7ed1d7b8d1","s2012":"91149db9bd","r2013":"4955767213","s2013":"b13d859109","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"2ed6e35df8","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"3506e4a1b2","r2018":"8d3a77a594","s2018":"4e7b429a9b","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
+const D_VER = "096b8d818d", PARTS = {"league":"bae10af89e","cloud":"50c2b687b8","loyalty":"3d3e5c7de9","tds":"601fd8914d","r2011":"2bf954b4d5","s2011":"76f88d6c58","r2012":"7ed1d7b8d1","s2012":"91149db9bd","r2013":"4955767213","s2013":"b13d859109","r2014":"a0e2e9f508","s2014":"b72857add6","r2015":"3e005555e4","s2015":"2ed6e35df8","r2016":"4e4ebd9f71","s2016":"56d76fedf0","r2017":"f7b625c357","s2017":"3506e4a1b2","r2018":"8d3a77a594","s2018":"4e7b429a9b","r2019":"f79ddc3b9d","s2019":"d912af24aa","r2020":"3ffcb44674","s2020":"5697cc83c8","r2021":"12e8a1d8f4","s2021":"50567358a6","r2022":"99950f03a6","s2022":"51ed6c86b8","r2023":"a91b9aa845","s2023":"a266b0d28c","r2024":"15d0d61741","s2024":"0c438cac9e","r2025":"1984d9535f","s2025":"2dcfdaff9e","r2026":"3b56a57255","s2026":"bf186c837a"};
 // ---------- parts: the heavy data, fetched the first time a view needs it. View code is unchanged.
 const _got = {};                            // part name -> promise
 function __part(name, ver, json) {          // called by each history-data/*.js file
